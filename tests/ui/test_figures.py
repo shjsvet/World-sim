@@ -73,6 +73,7 @@ def test_map_has_square_aspect() -> None:
 
     assert figure.layout.yaxis.scaleanchor == "x"
     assert figure.layout.yaxis.scaleratio == 1
+    assert figure.layout.height == 640
 
 
 def test_title_contains_year() -> None:

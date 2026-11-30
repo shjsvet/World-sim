@@ -12,6 +12,7 @@ from worldsim.core.state import WorldState
 from worldsim.vcs.commit import Commit
 
 NEUTRAL_COLOR = "#9e9e9e"
+MAP_HEIGHT = 640
 LAYERS: tuple[str, ...] = (
     "biomes",
     "political",
@@ -250,6 +251,7 @@ def _scatter_figure(
     )
     figure.update_layout(
         title=title,
+        height=MAP_HEIGHT,
         margin={"l": 10, "r": 10, "t": 40, "b": 10},
         showlegend=False,
         xaxis={"visible": False},
