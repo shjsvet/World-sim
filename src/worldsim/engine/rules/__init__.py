@@ -43,6 +43,7 @@ class TileUpdate:
         assimilation: Уровень ассимиляции; ``None`` — не менять.
         cultural_tension: Культурное напряжение; ``None`` — не менять.
         resource_depletion: Остаток ресурса в земле; ``None`` — не менять.
+        resource_amount: Доступный ресурс тайла; ``None`` — не менять.
     """
 
     tile_id: int
@@ -61,6 +62,7 @@ class TileUpdate:
     religion_id: int | None = None
     assimilation: float | None = None
     cultural_tension: float | None = None
+    resource_amount: float | None = None
     resource_depletion: float | None = None
 
 

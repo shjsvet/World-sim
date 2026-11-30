@@ -216,6 +216,8 @@ class SimulationEngine:
                 changes["cultural_tension"] = update.cultural_tension
             if update.resource_depletion is not None:
                 changes["resource_depletion"] = update.resource_depletion
+            if update.resource_amount is not None:
+                changes["resource_amount"] = update.resource_amount
             if update.set_owner:
                 changes["owner_id"] = update.owner_id
             tile = tiles[update.tile_id]
@@ -285,7 +287,7 @@ def _changes_valid(changes: dict[str, object]) -> bool:
         elif name == "assimilation":
             if not isinstance(value, (int, float)) or not 0.0 <= value <= 1.0:
                 return False
-        elif name == "resource_depletion":
+        elif name == "resource_depletion" or name == "resource_amount":
             if not isinstance(value, (int, float)) or value < 0.0:
                 return False
         elif (

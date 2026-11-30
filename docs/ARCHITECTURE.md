@@ -154,6 +154,7 @@ flowchart LR
 | 11 | `WarFrontRule` | `engine/rules/war_fronts.py` |
 | 11 | `ManaRegenerationRule` (плагин) | `plugins/mana_rule.py` |
 | 12 | `HappinessRule` | `engine/rules/social.py` |
+| 12 | `InternalSupplyRule` | `engine/rules/supply.py` |
 | 13 | `UnrestRule` | `engine/rules/social.py` |
 | 14 | `RiotRule` | `engine/rules/social.py` |
 | 14 | `AcademyRule` | `engine/rules/magic.py` |

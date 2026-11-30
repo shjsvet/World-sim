@@ -16,6 +16,7 @@ from worldsim.engine.rules.population import PopulationGrowthRule
 from worldsim.engine.rules.random_events import FamineRule, PlagueRule
 from worldsim.engine.rules.religion import ReligionFoundingRule
 from worldsim.engine.rules.social import HappinessRule, UnrestRule, UrbanizationRule
+from worldsim.engine.rules.supply import InternalSupplyRule
 from worldsim.engine.rules.trade import TradeRule
 from worldsim.engine.rules.trade_offers import TradeOfferRule
 from worldsim.engine.rules.war import WarResolutionRule
@@ -31,6 +32,7 @@ def default_rules() -> list[Rule]:
         PopulationGrowthRule(),
         ArmyMovementRule(),
         HappinessRule(),
+        InternalSupplyRule(),
         UnrestRule(),
         UrbanizationRule(),
         ManaRule(),
