@@ -14,23 +14,8 @@ from worldsim.core.faction import Faction
 from worldsim.core.state import WorldConfig, WorldState
 from worldsim.engine.engine import SimulationEngine
 from worldsim.engine.metrics import FactionStats, compute_faction_stats
+from worldsim.engine.presets import default_rules
 from worldsim.engine.rules import Rule
-from worldsim.engine.rules.ai_ruler import AIRulerRule
-from worldsim.engine.rules.army import ArmyMovementRule, FrontlineRule, OccupationRule
-from worldsim.engine.rules.diplomacy import DiplomacyRule
-from worldsim.engine.rules.economy import EconomyRule
-from worldsim.engine.rules.expansion import ExpansionRule
-from worldsim.engine.rules.extraction import ExtractionRule
-from worldsim.engine.rules.magic import AcademyRule, MagicResearchRule, ManaRule
-from worldsim.engine.rules.march import MarchRule
-from worldsim.engine.rules.orders import StandingOrderRule
-from worldsim.engine.rules.population import PopulationGrowthRule
-from worldsim.engine.rules.random_events import FamineRule, PlagueRule
-from worldsim.engine.rules.religion import ReligionFoundingRule
-from worldsim.engine.rules.social import HappinessRule, UnrestRule, UrbanizationRule
-from worldsim.engine.rules.trade import TradeRule
-from worldsim.engine.rules.trade_offers import TradeOfferRule
-from worldsim.engine.rules.war import WarResolutionRule
 from worldsim.generator.world import create_world
 from worldsim.ui.ai_panel import (
     create_ai_world,
@@ -59,31 +44,7 @@ from worldsim.ui.thoughts import (
 )
 from worldsim.vcs.repo import RepositoryError, WorldRepo
 
-_DEFAULT_RULES: list[Rule] = [
-    PlagueRule(),
-    FamineRule(),
-    PopulationGrowthRule(),
-    ArmyMovementRule(),
-    HappinessRule(),
-    UnrestRule(),
-    UrbanizationRule(),
-    ManaRule(),
-    AcademyRule(),
-    MagicResearchRule(),
-    EconomyRule(),
-    ExtractionRule(),
-    ExpansionRule(),
-    FrontlineRule(),
-    OccupationRule(),
-    WarResolutionRule(),
-    DiplomacyRule(),
-    TradeRule(),
-    AIRulerRule(),
-    StandingOrderRule(),
-    TradeOfferRule(),
-    MarchRule(),
-    ReligionFoundingRule(),
-]
+_DEFAULT_RULES: list[Rule] = default_rules()
 
 _LAYER_LABELS = {
     "biomes": "Биомы",
