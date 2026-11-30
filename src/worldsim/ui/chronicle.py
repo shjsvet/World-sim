@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from math import ceil
 from typing import TypeVar
 
-PAGE_SIZE = 30
+PAGE_SIZE = 15
 
 T = TypeVar("T")
 

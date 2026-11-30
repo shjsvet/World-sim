@@ -6,30 +6,30 @@ from worldsim.ui.chronicle import PAGE_SIZE, page_count, paginate
 
 
 def test_page_count() -> None:
-    """Пустая летопись — одна страница, 61 событие — три."""
+    """Пустая летопись — одна страница, 31 событие — три."""
     assert page_count(0) == 1
-    assert page_count(30) == 1
-    assert page_count(31) == 2
-    assert page_count(61) == 3
+    assert page_count(15) == 1
+    assert page_count(16) == 2
+    assert page_count(31) == 3
 
 
 def test_paginate_first_page() -> None:
-    """Первая страница содержит первые 30 элементов."""
+    """Первая страница содержит первые 15 элементов."""
     items = list(range(75))
 
     page = paginate(items, 1)
 
-    assert page == list(range(30))
-    assert PAGE_SIZE == 30
+    assert page == list(range(15))
+    assert PAGE_SIZE == 15
 
 
 def test_paginate_last_page() -> None:
     """Последняя страница содержит остаток."""
-    items = list(range(75))
+    items = list(range(40))
 
     page = paginate(items, 3)
 
-    assert page == list(range(60, 75))
+    assert page == list(range(30, 40))
 
 
 def test_paginate_clamps_page() -> None:
