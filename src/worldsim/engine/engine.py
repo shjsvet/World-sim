@@ -218,6 +218,8 @@ class SimulationEngine:
                 changes["resource_depletion"] = update.resource_depletion
             if update.resource_amount is not None:
                 changes["resource_amount"] = update.resource_amount
+            if update.resource_type is not None:
+                changes["resource_type"] = update.resource_type
             if update.set_owner:
                 changes["owner_id"] = update.owner_id
             tile = tiles[update.tile_id]

@@ -17,6 +17,7 @@ def make_state(
     source_amount: float = 20.0,
     target_amount: float = 1.0,
     target_unrest: float = 60.0,
+    target_resource: ResourceType = ResourceType.FOOD,
 ) -> WorldState:
     """Создаёт два соседних тайла одной фракции с ресурсом."""
     tiles: list[RegionData] = []
@@ -41,7 +42,7 @@ def make_state(
         elif index == 1:
             data.update(
                 owner_id=target_owner,
-                resource_type=ResourceType.FOOD,
+                resource_type=target_resource,
                 resource_amount=target_amount,
                 resource_depletion=100.0,
                 unrest=target_unrest,
@@ -94,6 +95,20 @@ def test_supply_transfers_resource_to_needy_tile() -> None:
     assert outcome.events  # type: ignore[attr-defined]
 
 
+def test_supply_can_assign_resource_to_empty_tile() -> None:
+    """Тайл без ресурса получает тип и запас от соседа."""
+    state = make_state(
+        target_resource=ResourceType.NONE,
+        target_amount=0.0,
+    )
+
+    outcome = run(state)
+
+    updates = {update.tile_id: update for update in outcome.tile_updates}  # type: ignore[attr-defined]
+    assert updates[1].resource_type is ResourceType.FOOD
+    assert updates[1].resource_amount == 4.0
+
+
 def test_supply_only_runs_every_five_years() -> None:
     """В промежуточные годы поставок нет."""
     state = make_state(year=4)
@@ -110,7 +125,9 @@ def test_supply_does_not_cross_faction_border() -> None:
 
     outcome = run(state)
 
-    assert outcome.tile_updates == ()  # type: ignore[attr-defined]
+    updates = {update.tile_id: update for update in outcome.tile_updates}  # type: ignore[attr-defined]
+    assert 0 not in updates
+    assert updates[1].resource_amount <= 1.0
 
 
 def test_supply_needs_a_richer_neighbour() -> None:

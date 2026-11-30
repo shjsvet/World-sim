@@ -11,6 +11,7 @@ from worldsim.core.army import ArmyMarch
 from worldsim.core.culture import Religion
 from worldsim.core.diplomacy import War
 from worldsim.core.events import Event
+from worldsim.core.geography import ResourceType
 from worldsim.core.magic import MagicAcademy
 from worldsim.core.resources import TradeRoute
 from worldsim.core.rng import Rng
@@ -63,6 +64,7 @@ class TileUpdate:
     assimilation: float | None = None
     cultural_tension: float | None = None
     resource_amount: float | None = None
+    resource_type: ResourceType | None = None
     resource_depletion: float | None = None
 
 

@@ -27,6 +27,7 @@ class InternalSupplyRule:
         if ctx.year % SUPPLY_INTERVAL != 0:
             return RuleOutcome()
         amounts = {tile.id: tile.resource_amount for tile in state.map.tiles}
+        resource_types = {tile.id: tile.resource_type for tile in state.map.tiles}
         social: dict[int, tuple[float, float]] = {}
         touched: set[int] = set()
         events: list[Event] = []
@@ -34,15 +35,17 @@ class InternalSupplyRule:
         for tile in state.map.tiles:
             if tile.owner_id is None or not tile.is_land:
                 continue
-            if tile.resource_type is ResourceType.NONE:
-                continue
             if tile.resource_amount >= LOW_RESOURCE and tile.unrest <= HIGH_UNREST:
                 continue
             sources = [
                 neighbor
                 for neighbor in state.map.neighbors(tile.x, tile.y)
                 if neighbor.owner_id == tile.owner_id
-                and neighbor.resource_type is tile.resource_type
+                and neighbor.resource_type is not ResourceType.NONE
+                and (
+                    tile.resource_type is ResourceType.NONE
+                    or neighbor.resource_type is tile.resource_type
+                )
                 and amounts[neighbor.id] > amounts[tile.id]
             ]
             if not sources:
@@ -57,6 +60,8 @@ class InternalSupplyRule:
                 continue
             amounts[tile.id] += transfer
             amounts[source.id] -= transfer
+            if tile.resource_type is ResourceType.NONE:
+                resource_types[tile.id] = source.resource_type
             touched.update({tile.id, source.id})
             if tile.unrest > HIGH_UNREST:
                 social[tile.id] = (
@@ -86,6 +91,7 @@ class InternalSupplyRule:
                 TileUpdate(
                     tile_id=tile_id,
                     resource_amount=amounts[tile_id],
+                    resource_type=resource_types[tile_id],
                     unrest=unrest,
                     happiness=happiness,
                 )
