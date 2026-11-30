@@ -171,6 +171,7 @@ flowchart LR
 | 25 | `TradeRule` | `engine/rules/trade.py` |
 | 29 | `WarDurationRule` | `engine/rules/war_duration.py` |
 | 30 | `DiplomacyRule` | `engine/rules/diplomacy.py` |
+| 31 | `ManaCapRule` | `engine/rules/magic.py` |
 
 При равном приоритете порядок задаёт имя правила.
 

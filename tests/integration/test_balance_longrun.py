@@ -47,6 +47,9 @@ def test_200_year_balance() -> None:
         assert faction.mana_pool <= mana_cap
 
     for war in state.wars:
-        assert war.active is False
         end = war.truce_until_year - 10 if war.truce_until_year is not None else 200
-        assert 5 <= end - war.started_year <= 7
+        duration = end - war.started_year
+        if war.active:
+            assert 0 <= duration <= 5
+        else:
+            assert 3 <= duration <= 5

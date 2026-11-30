@@ -56,30 +56,30 @@ def run_rule(state: WorldState, year: int) -> object:
 
 
 def test_war_closes_after_target_years() -> None:
-    """Война с id 0 закрывается на пятом году."""
+    """Война с id 0 закрывается на третьем году."""
     war = War(id=0, attacker_id=0, defender_id=1, started_year=0, active=True)
     state = make_state(war)
 
-    assert run_rule(state, 4).wars is None  # type: ignore[attr-defined]
+    assert run_rule(state, 2).wars is None  # type: ignore[attr-defined]
 
-    outcome = run_rule(state, 5)
+    outcome = run_rule(state, 3)
     assert outcome.wars is not None  # type: ignore[attr-defined]
     assert outcome.wars[0].active is False  # type: ignore[attr-defined]
-    assert outcome.wars[0].truce_until_year == 15  # type: ignore[attr-defined]
+    assert outcome.wars[0].truce_until_year == 13  # type: ignore[attr-defined]
     assert any(
         event.type is EventType.PEACE_TREATY
         for event in outcome.events  # type: ignore[attr-defined]
     )
 
 
-def test_war_with_id_one_closes_after_six_years() -> None:
-    """Война с id 1 закрывается на шестом году."""
+def test_war_with_id_one_closes_after_four_years() -> None:
+    """Война с id 1 закрывается на четвёртом году."""
     war = War(id=1, attacker_id=0, defender_id=1, started_year=0, active=True)
     state = make_state(war)
 
-    assert run_rule(state, 5).wars is None  # type: ignore[attr-defined]
+    assert run_rule(state, 3).wars is None  # type: ignore[attr-defined]
 
-    outcome = run_rule(state, 6)
+    outcome = run_rule(state, 4)
     assert outcome.wars is not None  # type: ignore[attr-defined]
     assert outcome.wars[0].active is False  # type: ignore[attr-defined]
 

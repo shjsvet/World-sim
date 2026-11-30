@@ -6,7 +6,7 @@ from worldsim.core.geography import RegionData
 from worldsim.core.state import WorldState
 from worldsim.engine.rules import BattleRequest, RuleOutcome, StepContext
 
-FRONTS_PER_WAR = 3
+FRONTS_PER_WAR = 5
 
 
 class WarFrontRule:

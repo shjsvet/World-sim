@@ -168,7 +168,7 @@ def test_base_income_prevents_zero_treasury() -> None:
 
     updated = engine.step()
 
-    assert updated.factions[0].treasury == pytest.approx(2.5)
+    assert updated.factions[0].treasury == pytest.approx(52.5)
 
 
 def test_food_stockpile_is_capped() -> None:
@@ -210,7 +210,7 @@ def test_empty_treasury_causes_desertion() -> None:
 
     updated = engine.step()
 
-    assert updated.factions[0].treasury == 0.0
+    assert updated.factions[0].treasury == 50.0
     assert updated.factions[0].army_size == pytest.approx(50.0)
     assert updated.factions[0].morale == pytest.approx(0.78)
     events = chronicle.filter(type=EventType.DESERTION)
@@ -294,7 +294,7 @@ def test_no_negative_resources() -> None:
 
     updated = engine.step()
 
-    assert updated.factions[0].treasury == 0.0
+    assert updated.factions[0].treasury == 50.0
     assert updated.factions[0].food_stockpile >= 0.0
 
 

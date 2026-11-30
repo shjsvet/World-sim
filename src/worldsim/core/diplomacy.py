@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
-MIN_WAR_YEARS = 5
+MIN_WAR_YEARS = 3
 
 
 class War(BaseModel):

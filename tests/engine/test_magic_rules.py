@@ -9,7 +9,12 @@ from worldsim.core.geography import Biome, RegionData, WorldMap
 from worldsim.core.magic import MagicAcademy
 from worldsim.core.state import WorldConfig, WorldState
 from worldsim.engine.engine import SimulationEngine
-from worldsim.engine.rules.magic import AcademyRule, MagicResearchRule, ManaRule
+from worldsim.engine.rules.magic import (
+    AcademyRule,
+    MagicResearchRule,
+    ManaCapRule,
+    ManaRule,
+)
 
 
 def make_faction(
@@ -101,6 +106,19 @@ def test_mana_is_capped() -> None:
     )
 
     updated, _ = run_rule(state, ManaRule())
+
+    assert updated.factions[0].mana_pool == 100 + 10
+
+
+def test_mana_cap_rule_clamps_after_territory_change() -> None:
+    """Поздний cap обрезает ману по актуальному числу тайлов."""
+    faction = make_faction(mana_pool=1000)
+    state = make_state(
+        factions=(faction,),
+        overrides={0: {"owner_id": 0}},
+    )
+
+    updated, _ = run_rule(state, ManaCapRule())
 
     assert updated.factions[0].mana_pool == 100 + 10
 

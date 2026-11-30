@@ -9,7 +9,7 @@ from worldsim.engine.rules.diplomacy import DiplomacyRule
 from worldsim.engine.rules.economy import EconomyRule
 from worldsim.engine.rules.expansion import ExpansionRule
 from worldsim.engine.rules.extraction import ExtractionRule
-from worldsim.engine.rules.magic import AcademyRule, MagicResearchRule, ManaRule
+from worldsim.engine.rules.magic import AcademyRule, MagicResearchRule, ManaCapRule, ManaRule
 from worldsim.engine.rules.march import MarchRule
 from worldsim.engine.rules.orders import StandingOrderRule
 from worldsim.engine.rules.population import PopulationGrowthRule
@@ -51,4 +51,5 @@ def default_rules() -> list[Rule]:
         TradeOfferRule(),
         MarchRule(),
         ReligionFoundingRule(),
+        ManaCapRule(),
     ]

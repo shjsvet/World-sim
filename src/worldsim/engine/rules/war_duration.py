@@ -28,7 +28,23 @@ class WarDurationRule:
 
         for war in state.wars:
             target_years = MIN_WAR_YEARS + war.id % 3
-            if not war.active or ctx.year - war.started_year < target_years:
+            if not war.active:
+                wars.append(war)
+                continue
+            duration = ctx.year - war.started_year
+            attacker = factions.get(war.attacker_id)
+            defender = factions.get(war.defender_id)
+            decisive = False
+            if (
+                duration >= MIN_WAR_YEARS
+                and attacker is not None
+                and defender is not None
+                and max(attacker.army_size, defender.army_size) > 0
+            ):
+                weaker = min(attacker.army_size, defender.army_size)
+                stronger = max(attacker.army_size, defender.army_size)
+                decisive = weaker <= stronger * 0.25
+            if duration < target_years and not decisive:
                 wars.append(war)
                 continue
 
@@ -41,13 +57,14 @@ class WarDurationRule:
                 )
             )
             changed = True
+            reason = "по сроку" if duration >= target_years else "по разгрому"
             events.append(
                 Event(
                     id=0,
                     year=ctx.year,
                     type=EventType.PEACE_TREATY,
                     summary=(
-                        f"Война {war.id} завершена по сроку: {war.attacker_id} и {war.defender_id}"
+                        f"Война {war.id} завершена {reason}: {war.attacker_id} и {war.defender_id}"
                     ),
                     faction_ids=(war.attacker_id, war.defender_id),
                     severity=1.0,

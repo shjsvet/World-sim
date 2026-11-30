@@ -18,6 +18,7 @@ FOOD_STORAGE_YEARS = 3.0
 FOOD_STORAGE_BASE = 200.0
 BASE_INCOME_PER_TILE = 0.5
 BASE_INCOME_PER_POP = 0.02
+TREASURY_FLOOR = 50.0
 
 
 class EconomyRule:
@@ -56,7 +57,15 @@ class EconomyRule:
             base_income = (
                 BASE_INCOME_PER_TILE * stats.tiles + BASE_INCOME_PER_POP * stats.population
             )
-            current = current.evolve(treasury=current.treasury + base_income)
+            current = current.evolve(
+                treasury=(
+                    max(
+                        TREASURY_FLOOR if stats.tiles > 0 else 0.0,
+                        current.treasury,
+                    )
+                    + base_income
+                )
+            )
             food = current.food_stockpile + stats.food_production - stats.food_consumption
 
             if food < 0.0:
@@ -103,14 +112,15 @@ class EconomyRule:
                 )
 
             upkeep = current.army_size * UPKEEP_PER_SOLDIER
+            available = max(0.0, current.treasury - TREASURY_FLOOR)
             if upkeep > 0.0:
-                if current.treasury >= upkeep:
+                if available >= upkeep:
                     current = current.evolve(treasury=current.treasury - upkeep)
                 else:
-                    deficit = upkeep - current.treasury
+                    deficit = upkeep - available
                     ratio = min(0.5, deficit / max(upkeep, 1e-9))
                     current = current.evolve(
-                        treasury=0.0,
+                        treasury=TREASURY_FLOOR,
                         army_size=max(0.0, current.army_size * (1.0 - ratio)),
                         morale=max(0.0, current.morale - 0.02),
                     )
@@ -120,7 +130,8 @@ class EconomyRule:
                             year=ctx.year,
                             type=EventType.DESERTION,
                             summary=(
-                                f"Дезертирство во фракции {faction.id}: нет денег на содержание"
+                                f"Дезертирство во фракции {faction.id}: "
+                                "не хватает денег на содержание"
                             ),
                             faction_ids=(faction.id,),
                             severity=ratio,
@@ -143,7 +154,7 @@ class EconomyRule:
                     )
                 )
 
-            if current.treasury > TECH_COST and current.tech_level < TECH_MAX:
+            if current.treasury > TREASURY_FLOOR + TECH_COST and current.tech_level < TECH_MAX:
                 gain = TECH_GROWTH * (1.0 + current.ideology.tech_bonus)
                 current = current.evolve(
                     treasury=current.treasury - TECH_COST,
@@ -175,7 +186,8 @@ class EconomyRule:
         target = population * faction.ideology.army_share
         if faction.army_size >= target:
             return faction
-        if faction.treasury < RECRUITMENT_MIN_TREASURY:
+        available = max(0.0, faction.treasury - TREASURY_FLOOR)
+        if available < RECRUITMENT_MIN_TREASURY:
             return faction
 
         limit = population * MAX_RECRUIT_SHARE
@@ -184,14 +196,17 @@ class EconomyRule:
             return faction
 
         cost = desired * RECRUITMENT_COST_PER_SOLDIER
-        if faction.treasury >= cost:
+        if available >= cost:
             return faction.evolve(
                 treasury=faction.treasury - cost,
                 army_size=faction.army_size + desired,
             )
 
-        affordable = faction.treasury / RECRUITMENT_COST_PER_SOLDIER
-        return faction.evolve(treasury=0.0, army_size=faction.army_size + affordable)
+        affordable = available / RECRUITMENT_COST_PER_SOLDIER
+        return faction.evolve(
+            treasury=TREASURY_FLOOR,
+            army_size=faction.army_size + affordable,
+        )
 
     @staticmethod
     def _changes(before: Faction, after: Faction) -> dict[str, object]:

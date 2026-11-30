@@ -392,10 +392,21 @@ def _faction_status(state: WorldState, faction_id: int) -> str:
 
 
 def _render_trade(state: WorldState) -> None:
-    """Показывает действующие торговые маршруты."""
-    if not state.trade_routes:
-        return
-    with st.expander(f"Торговые маршруты ({len(state.trade_routes)})"):
+    """Показывает торговые маршруты и объясняет, как они появляются."""
+    routes = state.trade_routes
+    with st.expander(
+        f"Торговые маршруты ({len(routes)})",
+        expanded=bool(routes),
+    ):
+        st.caption(
+            "Маршруты создаются автоматически между соседними тайлами разных "
+            "фракций, если на границе есть ресурс, а фракции не воюют и не "
+            "находятся под перемирием. Каждая сторона получает золото и "
+            "часть ресурса; инфраструктура и реки увеличивают ёмкость."
+        )
+        if not routes:
+            st.info("Сейчас маршрутов нет. Нужна общая граница с ресурсом и мир между фракциями.")
+            return
         st.dataframe(
             [
                 {
@@ -403,8 +414,10 @@ def _render_trade(state: WorldState) -> None:
                     "К": route.to_tile,
                     "Ресурс": route.resource.value,
                     "Ёмкость": round(route.capacity, 2),
+                    "Золото каждой стороне": round(route.capacity, 2),
+                    "Ресурс каждой стороне": round(route.capacity * 0.1, 2),
                 }
-                for route in state.trade_routes
+                for route in routes
             ],
             width="stretch",
             hide_index=True,

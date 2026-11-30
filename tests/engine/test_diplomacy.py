@@ -160,7 +160,7 @@ def test_peace_accepted_when_opponent_is_exhausted() -> None:
 
 
 def test_no_peace_offer_before_min_duration() -> None:
-    """Мир не предлагается раньше пяти лет войны."""
+    """Мир не предлагается раньше трёх лет войны."""
     asker = make_faction(0, morale=0.0)
     opponent = make_faction(1, name="Орда", color="#445566", capital=1, morale=0.8)
     state = make_state(
@@ -171,7 +171,7 @@ def test_no_peace_offer_before_min_duration() -> None:
     chronicle = Chronicle()
     engine = SimulationEngine([DiplomacyRule()], chronicle, initial_state=state)
 
-    engine.run(5)
+    engine.run(3)
     assert chronicle.filter(type=EventType.PEACE_OFFER) == ()
 
     engine.step()

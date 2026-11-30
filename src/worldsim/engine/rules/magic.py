@@ -47,6 +47,31 @@ class ManaRule:
         return RuleOutcome(faction_updates=tuple(updates))
 
 
+class ManaCapRule:
+    """Поздний контроль cap маны после изменения границ."""
+
+    name = "mana_cap"
+    priority = 31
+
+    def apply(self, state: WorldState, ctx: StepContext) -> RuleOutcome:
+        """Обрезает ману до cap по текущему числу тайлов."""
+        owned: dict[int, int] = {}
+        for tile in state.map.tiles:
+            if tile.owner_id is not None:
+                owned[tile.owner_id] = owned.get(tile.owner_id, 0) + 1
+        updates: list[FactionUpdate] = []
+        for faction in state.factions:
+            cap = MANA_CAP_BASE + MANA_CAP_PER_TILE * owned.get(faction.id, 0)
+            if faction.mana_pool > cap:
+                updates.append(
+                    FactionUpdate(
+                        faction_id=faction.id,
+                        changes={"mana_pool": cap},
+                    )
+                )
+        return RuleOutcome(faction_updates=tuple(updates))
+
+
 class AcademyRule:
     """Строит магические академии на богатых маной тайлах."""
 
