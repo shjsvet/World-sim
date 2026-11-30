@@ -18,7 +18,10 @@ FOOD_STORAGE_YEARS = 3.0
 FOOD_STORAGE_BASE = 200.0
 BASE_INCOME_PER_TILE = 0.5
 BASE_INCOME_PER_POP = 0.02
-TREASURY_FLOOR = 50.0
+TREASURY_FLOOR = 500.0
+TREASURY_CAP_BASE = 1000.0
+TREASURY_CAP_PER_TILE = 2.0
+TREASURY_CAP_PER_POP = 0.01
 
 
 class EconomyRule:
@@ -171,10 +174,34 @@ class EconomyRule:
                     )
                 )
 
+            treasury_cap = (
+                TREASURY_CAP_BASE
+                + TREASURY_CAP_PER_TILE * stats.tiles
+                + TREASURY_CAP_PER_POP * stats.population
+            )
+            if current.treasury > treasury_cap:
+                excess = current.treasury - treasury_cap
+                current = current.evolve(treasury=treasury_cap)
+                events.append(
+                    Event(
+                        id=0,
+                        year=ctx.year,
+                        type=EventType.CUSTOM,
+                        summary=(
+                            f"Фракция {faction.id}: избыток казны "
+                            f"{excess:.0f} ушёл на содержание двора"
+                        ),
+                        faction_ids=(faction.id,),
+                        severity=min(1.0, excess / max(1.0, treasury_cap)),
+                    )
+                )
+            minimum = TREASURY_FLOOR if stats.tiles > 0 else 0.0
+            if current.treasury < minimum:
+                current = current.evolve(treasury=minimum)
+
             changes = self._changes(faction, current)
             if changes:
                 faction_updates.append(FactionUpdate(faction_id=faction.id, changes=changes))
-
         return RuleOutcome(
             tile_updates=tuple(tile_updates),
             faction_updates=tuple(faction_updates),

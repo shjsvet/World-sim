@@ -30,6 +30,7 @@ from worldsim.ui.chat import (
     format_message,
     messages_to_markdown,
 )
+from worldsim.ui.chronicle import PAGE_SIZE, page_count, paginate
 from worldsim.ui.figures import LAYERS, tile_layer_figure, timeline_figure
 from worldsim.ui.history import (
     checkout_snapshot,
@@ -639,13 +640,34 @@ def _render_chronicle(engine: SimulationEngine) -> None:
     ]
     st.caption(f"Показано событий: {len(filtered)} из {len(events)}")
     if filtered:
+        pages = page_count(len(filtered))
+        if st.session_state.get("chronicle_page", 1) > pages:
+            st.session_state["chronicle_page"] = 1
+        nav = st.columns([1, 1, 3])
+        page = nav[0].number_input(
+            "Страница",
+            min_value=1,
+            max_value=pages,
+            value=1,
+            step=1,
+            key="chronicle_page",
+        )
+        page_events = paginate(filtered, int(page), PAGE_SIZE)
+        start = (int(page) - 1) * PAGE_SIZE + 1
+        end = start + len(page_events) - 1
+        nav[2].caption(f"Страница {page} из {pages} · события {start}–{end}")
+
         chronicle = Chronicle()
-        for event in filtered:
+        for event in page_events:
             chronicle.add(event)
         st.markdown(chronicle.to_markdown())
+
+        full_chronicle = Chronicle()
+        for event in filtered:
+            full_chronicle.add(event)
         st.download_button(
             "Скачать летопись .md",
-            data=chronicle.to_markdown(),
+            data=full_chronicle.to_markdown(),
             file_name=f"chronicle_{year_from}_{year_to}.md",
         )
     else:

@@ -168,7 +168,23 @@ def test_base_income_prevents_zero_treasury() -> None:
 
     updated = engine.step()
 
-    assert updated.factions[0].treasury == pytest.approx(52.5)
+    assert updated.factions[0].treasury == pytest.approx(502.5)
+
+
+def test_treasury_is_capped() -> None:
+    """Избыток казны сверх лимита уходит на содержание двора."""
+    faction = make_faction(treasury=100_000.0, tech=10.0)
+    state = make_state(
+        (faction,),
+        {0: {"owner_id": 0, "population": 100}},
+    )
+    chronicle = Chronicle()
+    engine = SimulationEngine([EconomyRule()], chronicle, initial_state=state)
+
+    updated = engine.step()
+
+    assert updated.factions[0].treasury == pytest.approx(1003.0)
+    assert chronicle.filter(type=EventType.CUSTOM)
 
 
 def test_food_stockpile_is_capped() -> None:
@@ -189,14 +205,14 @@ def test_food_stockpile_is_capped() -> None:
 
 def test_army_upkeep_is_paid_from_treasury() -> None:
     """Содержание армии списывается из казны."""
-    faction = make_faction(army=100.0, treasury=100.0, tech=10.0)
+    faction = make_faction(army=100.0, treasury=1000.0, tech=10.0)
     state = make_state((faction,), {0: {"owner_id": 0}})
     chronicle = Chronicle()
     engine = SimulationEngine([EconomyRule()], chronicle, initial_state=state)
 
     updated = engine.step()
 
-    assert updated.factions[0].treasury == pytest.approx(50.5)
+    assert updated.factions[0].treasury == pytest.approx(950.5)
     assert updated.factions[0].army_size == pytest.approx(100.0)
     assert chronicle.filter(type=EventType.DESERTION) == ()
 
@@ -210,7 +226,7 @@ def test_empty_treasury_causes_desertion() -> None:
 
     updated = engine.step()
 
-    assert updated.factions[0].treasury == 50.0
+    assert updated.factions[0].treasury == 500.0
     assert updated.factions[0].army_size == pytest.approx(50.0)
     assert updated.factions[0].morale == pytest.approx(0.78)
     events = chronicle.filter(type=EventType.DESERTION)
@@ -241,8 +257,8 @@ def test_recruitment_limited_by_population_share() -> None:
 
 def test_technology_grows_and_costs_gold() -> None:
     """Технологии растут за золото с бонусом идеологии."""
-    scholar = make_faction(treasury=100.0, tech=1.0, ideology=Ideology.SCHOLARLY)
-    warrior = make_faction(treasury=100.0, tech=1.0, ideology=Ideology.MILITARIST)
+    scholar = make_faction(treasury=1000.0, tech=1.0, ideology=Ideology.SCHOLARLY)
+    warrior = make_faction(treasury=1000.0, tech=1.0, ideology=Ideology.MILITARIST)
 
     scholar_state = make_state((scholar,), {0: {"owner_id": 0}})
     warrior_state = make_state((warrior,), {0: {"owner_id": 0}})
@@ -253,14 +269,14 @@ def test_technology_grows_and_costs_gold() -> None:
     scholar_after = scholar_engine.step().factions[0]
     warrior_after = warrior_engine.step().factions[0]
 
-    assert scholar_after.treasury == pytest.approx(100.0 + 0.5 - TECH_COST)
-    assert warrior_after.treasury == pytest.approx(100.0 + 0.5 - TECH_COST)
+    assert scholar_after.treasury == pytest.approx(1000.0 + 0.5 - TECH_COST)
+    assert warrior_after.treasury == pytest.approx(1000.0 + 0.5 - TECH_COST)
     assert scholar_after.tech_level > warrior_after.tech_level
 
 
 def test_technology_is_capped() -> None:
     """Уровень технологий не превышает 10."""
-    faction = make_faction(treasury=100.0, tech=9.99)
+    faction = make_faction(treasury=1000.0, tech=9.99)
     state = make_state((faction,), {0: {"owner_id": 0}})
     engine = SimulationEngine([EconomyRule()], Chronicle(), initial_state=state)
 
@@ -294,7 +310,7 @@ def test_no_negative_resources() -> None:
 
     updated = engine.step()
 
-    assert updated.factions[0].treasury == 50.0
+    assert updated.factions[0].treasury == 500.0
     assert updated.factions[0].food_stockpile >= 0.0
 
 
