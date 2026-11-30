@@ -432,7 +432,7 @@ def _render_supply(state: WorldState) -> None:
     transfers = plan_supplies(state)
     with st.expander(
         f"Внутренние поставки ({len(transfers)})",
-        expanded=bool(transfers),
+        expanded=False,
     ):
         st.caption(
             "Раз в 5 лет ресурс перевозится от богатого соседнего тайла "
