@@ -254,15 +254,16 @@ def _render_world(engine: SimulationEngine, layer: str, use_llm: bool) -> None:
     _render_metrics(engine)
     st.divider()
 
-    st.subheader(f"Карта: {_LAYER_LABELS.get(layer, layer)}")
-    with st.expander("Обозначения слоя"):
-        st.caption(_LAYER_HINTS.get(layer, ""))
-        st.caption("Наведите курсор на тайл, чтобы увидеть все параметры.")
-    st.plotly_chart(
-        tile_layer_figure(state, layer),
-        width="stretch",
-        config={"displayModeBar": False, "scrollZoom": True},
-    )
+    with st.container(border=True):
+        st.subheader(f"Карта: {_LAYER_LABELS.get(layer, layer)}")
+        with st.expander("Обозначения слоя"):
+            st.caption(_LAYER_HINTS.get(layer, ""))
+            st.caption("Наведите курсор на тайл, чтобы увидеть все параметры.")
+        st.plotly_chart(
+            tile_layer_figure(state, layer),
+            width="stretch",
+            config={"displayModeBar": False, "scrollZoom": True},
+        )
     st.divider()
 
     _render_factions(state)

@@ -253,7 +253,12 @@ def _scatter_figure(
         margin={"l": 10, "r": 10, "t": 40, "b": 10},
         showlegend=False,
         xaxis={"visible": False},
-        yaxis={"visible": False, "autorange": "reversed"},
+        yaxis={
+            "visible": False,
+            "autorange": "reversed",
+            "scaleanchor": "x",
+            "scaleratio": 1,
+        },
     )
     return figure
 

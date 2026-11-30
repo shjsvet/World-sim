@@ -67,6 +67,14 @@ def test_hover_is_short_and_has_owner_fields() -> None:
     assert "фортификация" not in text
 
 
+def test_map_has_square_aspect() -> None:
+    """Горизонтальный и вертикальный масштаб карты одинаковы."""
+    figure = biome_figure(make_state())
+
+    assert figure.layout.yaxis.scaleanchor == "x"
+    assert figure.layout.yaxis.scaleratio == 1
+
+
 def test_title_contains_year() -> None:
     """Заголовок карты содержит текущий год."""
     state = make_state()
