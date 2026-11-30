@@ -7,7 +7,7 @@ from worldsim.core.geography import Biome, RegionData, ResourceType, WorldMap
 from worldsim.core.rng import Rng
 from worldsim.core.state import WorldConfig, WorldState
 from worldsim.engine.rules import StepContext
-from worldsim.engine.rules.supply import InternalSupplyRule
+from worldsim.engine.rules.supply import InternalSupplyRule, plan_supplies
 
 
 def make_state(
@@ -92,7 +92,19 @@ def test_supply_transfers_resource_to_needy_tile() -> None:
     assert updates[0].resource_amount == 16.0
     assert updates[1].unrest == 55.0
     assert updates[1].happiness == 52.0
-    assert outcome.events  # type: ignore[attr-defined]
+    assert outcome.events == ()  # type: ignore[attr-defined]
+
+
+def test_plan_contains_supply_without_events() -> None:
+    """План содержит поставку и не пишет событий."""
+    state = make_state()
+
+    transfers = plan_supplies(state)
+
+    assert len(transfers) == 1
+    assert transfers[0].source_id == 0
+    assert transfers[0].target_id == 1
+    assert transfers[0].amount == 4.0
 
 
 def test_supply_can_assign_resource_to_empty_tile() -> None:

@@ -16,6 +16,7 @@ from worldsim.engine.engine import SimulationEngine
 from worldsim.engine.metrics import FactionStats, compute_faction_stats
 from worldsim.engine.presets import default_rules
 from worldsim.engine.rules import Rule
+from worldsim.engine.rules.supply import plan_supplies
 from worldsim.generator.world import create_world
 from worldsim.ui.ai_panel import (
     create_ai_world,
@@ -266,6 +267,7 @@ def _render_world(engine: SimulationEngine, layer: str, use_llm: bool) -> None:
 
     _render_factions(state)
     _render_trade(state)
+    _render_supply(state)
     _render_tile_panel(state)
     _render_chronicle(engine)
 
@@ -419,6 +421,48 @@ def _render_trade(state: WorldState) -> None:
                     "Ресурс каждой стороне": round(route.capacity * 0.1, 2),
                 }
                 for route in routes
+            ],
+            width="stretch",
+            hide_index=True,
+        )
+
+
+def _render_supply(state: WorldState) -> None:
+    """Показывает план внутренних поставок ресурсов."""
+    transfers = plan_supplies(state)
+    with st.expander(
+        f"Внутренние поставки ({len(transfers)})",
+        expanded=bool(transfers),
+    ):
+        st.caption(
+            "Раз в 5 лет ресурс перевозится от богатого соседнего тайла "
+            "к тайлу той же фракции с запасом меньше 5 или недовольством "
+            "выше 50. Это план на ближайший цикл; в летопись поставки "
+            "не записываются."
+        )
+        if not transfers:
+            st.info(
+                "Сейчас поставок не требуется: у всех тайлов достаточно "
+                "ресурсов и недовольство ниже 50."
+            )
+            return
+        preview = sorted(
+            transfers,
+            key=lambda transfer: (-transfer.amount, transfer.target_id),
+        )[:30]
+        st.caption(f"Всего поставок: {len(transfers)}; показаны до 30 крупнейших.")
+        st.dataframe(
+            [
+                {
+                    "Из тайла": transfer.source_id,
+                    "В тайл": transfer.target_id,
+                    "Ресурс": transfer.resource_type.value,
+                    "Количество": round(transfer.amount, 1),
+                    "Причина": transfer.reason,
+                    "Недовольство после": round(transfer.unrest_after, 1),
+                    "Счастье после": round(transfer.happiness_after, 1),
+                }
+                for transfer in preview
             ],
             width="stretch",
             hide_index=True,
