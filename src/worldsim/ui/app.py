@@ -39,6 +39,7 @@ from worldsim.ui.history import (
     diff_to_parent,
     run_alternative,
 )
+from worldsim.ui.map_selection import selected_tile_id
 from worldsim.ui.thoughts import (
     format_thought,
     thoughts_by_faction,
@@ -47,6 +48,43 @@ from worldsim.ui.thoughts import (
 from worldsim.vcs.repo import RepositoryError, WorldRepo
 
 _DEFAULT_RULES: list[Rule] = default_rules()
+
+_MAP_DRAG_SCRIPT = """
+<script>
+(function () {
+  let attempts = 0;
+  try {
+  const doc = window.parent.document;
+  function bind() {
+    const anchor = doc.getElementById("worldsim-map-anchor");
+    if (!anchor) { if (attempts++ < 20) { setTimeout(bind, 300); } return; }
+    const charts = Array.from(doc.querySelectorAll(".js-plotly-plot"));
+    const chart = charts.find((node) =>
+      anchor.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    if (!chart) { if (attempts++ < 20) { setTimeout(bind, 300); } return; }
+    if (chart.dataset.worldsimMiddlePan) { return; }
+    chart.dataset.worldsimMiddlePan = "1";
+    chart.addEventListener("contextmenu", (event) => event.preventDefault());
+    chart.addEventListener("mousedown", (event) => {
+      if (event.button !== 1 && event.button !== 2) { return; }
+      event.preventDefault();
+      event.stopPropagation();
+      chart.dispatchEvent(new MouseEvent("mousedown", {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        buttons: 1,
+        clientX: event.clientX,
+        clientY: event.clientY
+      }));
+    }, true);
+  }
+  setTimeout(bind, 500);
+  } catch (error) { /* iframe may not have parent access */ }
+})();
+</script>
+"""
 
 _LAYER_LABELS = {
     "biomes": "Биомы",
@@ -258,12 +296,31 @@ def _render_world(engine: SimulationEngine, layer: str, use_llm: bool) -> None:
         st.subheader(f"Карта: {_LAYER_LABELS.get(layer, layer)}")
         with st.expander("Обозначения слоя"):
             st.caption(_LAYER_HINTS.get(layer, ""))
-            st.caption("Наведите курсор на тайл, чтобы увидеть все параметры.")
-        st.plotly_chart(
+            st.caption(
+                "Наведите курсор на тайл, чтобы увидеть краткие данные. "
+                "Клик по тайлу откроет его в блоке «Тайл» ниже. "
+                "Карту можно тянуть левой, средней или правой кнопкой."
+            )
+        st.markdown(
+            '<div id="worldsim-map-anchor"></div>',
+            unsafe_allow_html=True,
+        )
+        chart_event = st.plotly_chart(
             tile_layer_figure(state, layer),
             width="stretch",
-            config={"displayModeBar": False, "scrollZoom": True},
+            config={
+                "displayModeBar": False,
+                "scrollZoom": True,
+            },
+            on_select="rerun",
+            selection_mode="points",
+            key="world_map",
         )
+        selected_tile = selected_tile_id(chart_event, len(state.map.tiles))
+        if selected_tile is not None:
+            st.session_state["tile_id"] = selected_tile
+            st.session_state["tile_mode"] = "По ID"
+    st.iframe(_MAP_DRAG_SCRIPT, height=1)
     st.divider()
 
     _render_factions(state)

@@ -236,6 +236,7 @@ def _scatter_figure(
             go.Scatter(
                 x=[tile.x for tile in tiles],
                 y=[tile.y for tile in tiles],
+                customdata=[[tile.id] for tile in tiles],
                 mode="markers",
                 marker={
                     "color": colors,
@@ -254,6 +255,7 @@ def _scatter_figure(
         height=MAP_HEIGHT,
         margin={"l": 10, "r": 10, "t": 40, "b": 10},
         showlegend=False,
+        dragmode="pan",
         xaxis={"visible": False},
         yaxis={
             "visible": False,
