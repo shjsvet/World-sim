@@ -299,7 +299,8 @@ def _render_world(engine: SimulationEngine, layer: str, use_llm: bool) -> None:
             st.caption(
                 "Наведите курсор на тайл, чтобы увидеть краткие данные. "
                 "Клик по тайлу откроет его в блоке «Тайл» ниже. "
-                "Карту можно тянуть левой, средней или правой кнопкой."
+                "Карту можно тянуть левой, средней или правой кнопкой. "
+                "Двойной клик по карте сбрасывает масштаб."
             )
         st.markdown(
             '<div id="worldsim-map-anchor"></div>',
@@ -311,6 +312,7 @@ def _render_world(engine: SimulationEngine, layer: str, use_llm: bool) -> None:
             config={
                 "displayModeBar": False,
                 "scrollZoom": True,
+                "doubleClick": "reset",
             },
             on_select="rerun",
             selection_mode="points",
