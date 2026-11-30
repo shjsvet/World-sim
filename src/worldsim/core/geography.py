@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 CITY_POPULATION_THRESHOLD = 1000
 CITY_URBANIZATION_THRESHOLD = 50.0
+FOOD_SECURITY_PER_CAPITA = 0.55
 
 
 class Biome(StrEnum):
@@ -141,13 +142,14 @@ class RegionData(BaseModel):
         Учитывает население, плодородие, биом, реку и инфраструктуру.
         """
         river_bonus = 0.1 if self.has_river else 0.0
-        return (
-            self.population
-            * self.fertility
+        per_capita = max(
+            FOOD_SECURITY_PER_CAPITA,
+            self.fertility
             / 100.0
             * self.biome.food_modifier
-            * (1.0 + river_bonus + self.infrastructure / 200.0)
+            * (1.0 + river_bonus + self.infrastructure / 200.0),
         )
+        return self.population * per_capita
 
 
 class WorldMap(BaseModel):

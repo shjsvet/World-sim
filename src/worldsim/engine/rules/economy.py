@@ -14,6 +14,8 @@ MAX_RECRUIT_SHARE = 0.10
 TECH_COST = 10.0
 TECH_GROWTH = 0.02
 TECH_MAX = 10.0
+FOOD_STORAGE_YEARS = 3.0
+FOOD_STORAGE_BASE = 200.0
 
 
 class EconomyRule:
@@ -76,6 +78,23 @@ class EconomyRule:
                 )
 
             current = current.evolve(food_stockpile=food)
+
+            food_cap = FOOD_STORAGE_BASE + FOOD_STORAGE_YEARS * stats.food_consumption
+            if current.food_stockpile > food_cap:
+                spoiled = current.food_stockpile - food_cap
+                current = current.evolve(food_stockpile=food_cap)
+                events.append(
+                    Event(
+                        id=0,
+                        year=ctx.year,
+                        type=EventType.CUSTOM,
+                        summary=(
+                            f"Фракция {faction.id}: склад еды ограничен, испортилось {spoiled:.0f}"
+                        ),
+                        faction_ids=(faction.id,),
+                        severity=min(1.0, spoiled / max(1.0, food_cap)),
+                    )
+                )
 
             upkeep = current.army_size * UPKEEP_PER_SOLDIER
             if upkeep > 0.0:

@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from worldsim.core.chronicle import Chronicle
 from worldsim.core.events import EventType
 from worldsim.core.faction import Faction, Ideology
 from worldsim.core.geography import Biome, RegionData, WorldMap
+from worldsim.core.rng import Rng
 from worldsim.core.state import WorldConfig, WorldState
 from worldsim.engine.engine import SimulationEngine
+from worldsim.engine.metrics import compute_faction_stats
+from worldsim.engine.rules import StepContext
 from worldsim.engine.rules.economy import (
     MAX_RECRUIT_SHARE,
     RECRUITMENT_COST_PER_SOLDIER,
@@ -96,41 +101,76 @@ def test_food_balance_accumulates() -> None:
     assert updated.factions[0].food_stockpile == pytest.approx(60.0)
 
 
+def _run_with_forced_shortage(
+    state: WorldState,
+    *,
+    food_consumption: float = 50.0,
+) -> tuple[object, object]:
+    """Запускает экономику с искусственно низким производством еды."""
+    stats = compute_faction_stats(state)[0]
+    stats = replace(
+        stats,
+        food_production=0.0,
+        food_consumption=food_consumption,
+    )
+    context = StepContext(
+        year=0,
+        config=state.config,
+        rng=Rng(1),
+        stats={0: stats},
+    )
+    outcome = EconomyRule().apply(state, context)
+    return outcome, context
+
+
 def test_starvation_reduces_population_and_raises_aggression() -> None:
-    """Голод уменьшает население, бьёт по морали и повышает агрессивность."""
+    """Аварийный голод уменьшает население, мораль падает."""
     faction = make_faction(stockpile=0.0, tech=10.0)
     state = make_state(
         (faction,),
         {0: {"owner_id": 0, "population": 100, "fertility": 10.0}},
     )
-    chronicle = Chronicle()
-    engine = SimulationEngine([EconomyRule()], chronicle, initial_state=state)
 
-    updated = engine.step()
-    updated_faction = updated.factions[0]
-    tile = updated.map.tiles[0]
+    outcome, _ = _run_with_forced_shortage(state)
+    tile_update = outcome.tile_updates[0]  # type: ignore[attr-defined]
+    changes = outcome.faction_updates[0].changes  # type: ignore[attr-defined]
 
-    assert updated_faction.food_stockpile == 0.0
-    assert 85 <= tile.population <= 95
-    assert updated_faction.morale == pytest.approx(0.75)
-    assert updated_faction.aggressiveness == pytest.approx(0.55)
-    events = chronicle.filter(type=EventType.STARVATION)
-    assert len(events) == 1
-    assert 0.05 <= events[0].severity <= 0.15
+    assert 85 <= tile_update.population <= 95
+    assert changes["morale"] == pytest.approx(0.75)
+    assert changes["aggressiveness"] == pytest.approx(0.55)
+    assert any(
+        event.type is EventType.STARVATION
+        for event in outcome.events  # type: ignore[attr-defined]
+    )
 
 
 def test_aggressiveness_is_capped() -> None:
     """Рост агрессивности от голода не превышает единицу."""
-    faction = make_faction(stockpile=0.0, tech=10.0, aggressiveness=1.0)
+    faction = make_faction(stockpile=0.0, tech=10.0, aggressiveness=0.99)
     state = make_state(
         (faction,),
         {0: {"owner_id": 0, "population": 100, "fertility": 10.0}},
     )
-    engine = SimulationEngine([EconomyRule()], Chronicle(), initial_state=state)
+
+    outcome, _ = _run_with_forced_shortage(state)
+
+    assert outcome.faction_updates[0].changes["aggressiveness"] == 1.0  # type: ignore[attr-defined]
+
+
+def test_food_stockpile_is_capped() -> None:
+    """Излишек еды сверх трёх лет потребления не накапливается бесконечно."""
+    faction = make_faction(stockpile=1000.0, tech=10.0)
+    state = make_state(
+        (faction,),
+        {0: {"owner_id": 0, "population": 100, "fertility": 60.0}},
+    )
+    chronicle = Chronicle()
+    engine = SimulationEngine([EconomyRule()], chronicle, initial_state=state)
 
     updated = engine.step()
 
-    assert updated.factions[0].aggressiveness == 1.0
+    assert updated.factions[0].food_stockpile == pytest.approx(350.0)
+    assert chronicle.filter(type=EventType.CUSTOM)
 
 
 def test_army_upkeep_is_paid_from_treasury() -> None:
@@ -241,7 +281,7 @@ def test_no_negative_resources() -> None:
     updated = engine.step()
 
     assert updated.factions[0].treasury == 0.0
-    assert updated.factions[0].food_stockpile == 0.0
+    assert updated.factions[0].food_stockpile >= 0.0
 
 
 def test_economy_is_deterministic() -> None:
