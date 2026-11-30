@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from worldsim.core.diplomacy import War
+from worldsim.core.diplomacy import MIN_WAR_YEARS, War
 from worldsim.core.events import Event, EventType
 from worldsim.core.faction import Faction
 from worldsim.core.state import WorldState
@@ -46,6 +46,8 @@ class DiplomacyRule:
         for war_id in sorted(wars):
             war = wars[war_id]
             if not war.active:
+                continue
+            if ctx.year - war.started_year < MIN_WAR_YEARS:
                 continue
             if war.attacker_id not in working or war.defender_id not in working:
                 continue

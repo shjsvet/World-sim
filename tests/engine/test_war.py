@@ -265,7 +265,7 @@ def test_capital_fall_moves_capital() -> None:
 
 
 def test_attacks_per_side_are_limited() -> None:
-    """За год фракция проводит не больше трёх атак."""
+    """За год фракция проводит не больше восьми атак."""
     attacker = make_faction(0, army=100.0)
     defender = make_faction(1, name="Орда", color="#445566", capital=1, army=1.0)
     overrides = {0: {"owner_id": 0}}
@@ -282,9 +282,9 @@ def test_attacks_per_side_are_limited() -> None:
 
     updated = engine.step()
 
-    assert updated.wars[0].battles == 3
-    assert len(chronicle.filter(type=EventType.BATTLE_WON)) == 3
-    assert [tile.owner_id for tile in updated.map.tiles].count(0) == 4
+    assert updated.wars[0].battles == 5
+    assert len(chronicle.filter(type=EventType.BATTLE_WON)) == 5
+    assert [tile.owner_id for tile in updated.map.tiles].count(0) == 6
 
 
 def test_war_is_updated_across_steps() -> None:

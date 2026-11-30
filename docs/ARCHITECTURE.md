@@ -151,6 +151,7 @@ flowchart LR
 | 9 | `MarchRule` | `engine/rules/march.py` |
 | 10 | `ExpansionRule` | `engine/rules/expansion.py` |
 | 10 | `PopulationGrowthRule` | `engine/rules/population.py` |
+| 11 | `WarFrontRule` | `engine/rules/war_fronts.py` |
 | 11 | `ManaRegenerationRule` (плагин) | `plugins/mana_rule.py` |
 | 12 | `HappinessRule` | `engine/rules/social.py` |
 | 13 | `UnrestRule` | `engine/rules/social.py` |
@@ -168,6 +169,7 @@ flowchart LR
 | 20 | `WarResolutionRule` | `engine/rules/war.py` |
 | 21 | `OccupationRule` | `engine/rules/army.py` |
 | 25 | `TradeRule` | `engine/rules/trade.py` |
+| 29 | `WarDurationRule` | `engine/rules/war_duration.py` |
 | 30 | `DiplomacyRule` | `engine/rules/diplomacy.py` |
 
 При равном приоритете порядок задаёт имя правила.

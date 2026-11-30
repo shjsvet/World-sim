@@ -157,6 +157,20 @@ def test_aggressiveness_is_capped() -> None:
     assert outcome.faction_updates[0].changes["aggressiveness"] == 1.0  # type: ignore[attr-defined]
 
 
+def test_base_income_prevents_zero_treasury() -> None:
+    """Территории и население дают базовый доход даже без ресурсов."""
+    faction = make_faction(treasury=0.0, tech=10.0)
+    state = make_state(
+        (faction,),
+        {0: {"owner_id": 0, "population": 100, "fertility": 50.0}},
+    )
+    engine = SimulationEngine([EconomyRule()], Chronicle(), initial_state=state)
+
+    updated = engine.step()
+
+    assert updated.factions[0].treasury == pytest.approx(2.5)
+
+
 def test_food_stockpile_is_capped() -> None:
     """Излишек еды сверх трёх лет потребления не накапливается бесконечно."""
     faction = make_faction(stockpile=1000.0, tech=10.0)
@@ -182,7 +196,7 @@ def test_army_upkeep_is_paid_from_treasury() -> None:
 
     updated = engine.step()
 
-    assert updated.factions[0].treasury == pytest.approx(50.0)
+    assert updated.factions[0].treasury == pytest.approx(50.5)
     assert updated.factions[0].army_size == pytest.approx(100.0)
     assert chronicle.filter(type=EventType.DESERTION) == ()
 
@@ -219,7 +233,7 @@ def test_recruitment_limited_by_population_share() -> None:
 
     assert updated_faction.army_size == pytest.approx(1_000 * MAX_RECRUIT_SHARE)
     assert updated_faction.treasury == pytest.approx(
-        1_000.0 - 1_000 * MAX_RECRUIT_SHARE * RECRUITMENT_COST_PER_SOLDIER
+        1_000.0 + 20.5 - 1_000 * MAX_RECRUIT_SHARE * RECRUITMENT_COST_PER_SOLDIER
     )
     assert updated_faction.army_size <= 1_000 * updated_faction.ideology.army_share
     assert len(chronicle.filter(type=EventType.RECRUITMENT)) == 1
@@ -239,8 +253,8 @@ def test_technology_grows_and_costs_gold() -> None:
     scholar_after = scholar_engine.step().factions[0]
     warrior_after = warrior_engine.step().factions[0]
 
-    assert scholar_after.treasury == pytest.approx(100.0 - TECH_COST)
-    assert warrior_after.treasury == pytest.approx(100.0 - TECH_COST)
+    assert scholar_after.treasury == pytest.approx(100.0 + 0.5 - TECH_COST)
+    assert warrior_after.treasury == pytest.approx(100.0 + 0.5 - TECH_COST)
     assert scholar_after.tech_level > warrior_after.tech_level
 
 
@@ -255,8 +269,8 @@ def test_technology_is_capped() -> None:
     assert updated.factions[0].tech_level == 10.0
 
 
-def test_mana_income_accumulates() -> None:
-    """Доход маны с тайлов попадает в запас фракции."""
+def test_economy_does_not_accumulate_mana() -> None:
+    """Ману начисляет ManaRule, а не EconomyRule (без двойного дохода)."""
     faction = make_faction(tech=10.0)
     state = make_state(
         (faction,),
@@ -266,7 +280,7 @@ def test_mana_income_accumulates() -> None:
 
     updated = engine.step()
 
-    assert updated.factions[0].mana_pool == 5
+    assert updated.factions[0].mana_pool == 0
 
 
 def test_no_negative_resources() -> None:

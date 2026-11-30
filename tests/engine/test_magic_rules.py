@@ -92,6 +92,19 @@ def test_mana_accumulates_from_tiles_and_leys() -> None:
     assert updated.factions[0].mana_pool == 5
 
 
+def test_mana_is_capped() -> None:
+    """Мана не превышает cap, зависящий от территории."""
+    faction = make_faction(mana_pool=10_000)
+    state = make_state(
+        factions=(faction,),
+        overrides={0: {"owner_id": 0, "mana_regeneration": 3}},
+    )
+
+    updated, _ = run_rule(state, ManaRule())
+
+    assert updated.factions[0].mana_pool == 100 + 10
+
+
 def test_mana_does_not_go_negative() -> None:
     """Без дохода мана не уходит в минус."""
     faction = make_faction(mana_pool=0)

@@ -21,7 +21,7 @@ class WarResolutionRule:
 
     name = "war"
     priority = 20
-    max_attacks_per_side = 3
+    max_attacks_per_side = 8
 
     def apply(self, state: WorldState, ctx: StepContext) -> RuleOutcome:
         """Разрешает очередь боёв шага.

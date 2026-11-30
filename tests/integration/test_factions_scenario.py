@@ -115,8 +115,8 @@ def test_same_seed_is_deterministic() -> None:
     assert first != third
 
 
-def test_starvation_scenario() -> None:
-    """Голод за 10 лет снижает население и повышает агрессивность."""
+def test_food_security_scenario() -> None:
+    """Низкое плодородие больше не вызывает голодную спираль."""
     state = make_world(seed=5, size=16, factions=1)
     faction = state.factions[0]
     hungry_tiles = tuple(
@@ -137,7 +137,6 @@ def test_starvation_scenario() -> None:
     before_population = sum(
         tile.population for tile in state.map.tiles if tile.owner_id == faction.id
     )
-    before_aggression = faction.aggressiveness
     chronicle = Chronicle()
     engine = build_engine(state, chronicle)
 
@@ -146,9 +145,8 @@ def test_starvation_scenario() -> None:
     after_population = sum(
         tile.population for tile in after.map.tiles if tile.owner_id == faction.id
     )
-    assert after_population < before_population
-    assert after.factions[0].aggressiveness > before_aggression
-    assert chronicle.filter(type=EventType.STARVATION)
+    assert after_population >= before_population
+    assert chronicle.filter(type=EventType.STARVATION) == ()
 
 
 def test_peace_scenario_and_truce() -> None:

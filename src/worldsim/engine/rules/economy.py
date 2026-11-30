@@ -16,6 +16,8 @@ TECH_GROWTH = 0.02
 TECH_MAX = 10.0
 FOOD_STORAGE_YEARS = 3.0
 FOOD_STORAGE_BASE = 200.0
+BASE_INCOME_PER_TILE = 0.5
+BASE_INCOME_PER_POP = 0.02
 
 
 class EconomyRule:
@@ -51,6 +53,10 @@ class EconomyRule:
             if stats is None:
                 continue
             current = faction
+            base_income = (
+                BASE_INCOME_PER_TILE * stats.tiles + BASE_INCOME_PER_POP * stats.population
+            )
+            current = current.evolve(treasury=current.treasury + base_income)
             food = current.food_stockpile + stats.food_production - stats.food_consumption
 
             if food < 0.0:
@@ -153,9 +159,6 @@ class EconomyRule:
                         severity=0.1,
                     )
                 )
-
-            if stats.mana_income > 0:
-                current = current.evolve(mana_pool=current.mana_pool + stats.mana_income)
 
             changes = self._changes(faction, current)
             if changes:

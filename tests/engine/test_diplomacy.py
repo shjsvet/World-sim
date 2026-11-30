@@ -159,6 +159,25 @@ def test_peace_accepted_when_opponent_is_exhausted() -> None:
     assert updated.factions[0].aggressiveness == pytest.approx(0.4)
 
 
+def test_no_peace_offer_before_min_duration() -> None:
+    """Мир не предлагается раньше пяти лет войны."""
+    asker = make_faction(0, morale=0.0)
+    opponent = make_faction(1, name="Орда", color="#445566", capital=1, morale=0.8)
+    state = make_state(
+        (asker, opponent),
+        {0: {"owner_id": 0}, 1: {"owner_id": 1}},
+        wars=(make_war(),),
+    )
+    chronicle = Chronicle()
+    engine = SimulationEngine([DiplomacyRule()], chronicle, initial_state=state)
+
+    engine.run(5)
+    assert chronicle.filter(type=EventType.PEACE_OFFER) == ()
+
+    engine.step()
+    assert len(chronicle.filter(type=EventType.PEACE_OFFER)) == 1
+
+
 def test_high_morale_keeps_war() -> None:
     """При высокой морали обеих сторон война продолжается."""
     first = make_faction(0, morale=0.8)

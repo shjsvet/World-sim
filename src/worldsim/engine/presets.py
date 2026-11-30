@@ -19,6 +19,8 @@ from worldsim.engine.rules.social import HappinessRule, UnrestRule, Urbanization
 from worldsim.engine.rules.trade import TradeRule
 from worldsim.engine.rules.trade_offers import TradeOfferRule
 from worldsim.engine.rules.war import WarResolutionRule
+from worldsim.engine.rules.war_duration import WarDurationRule
+from worldsim.engine.rules.war_fronts import WarFrontRule
 
 
 def default_rules() -> list[Rule]:
@@ -37,9 +39,11 @@ def default_rules() -> list[Rule]:
         EconomyRule(),
         ExtractionRule(),
         ExpansionRule(),
+        WarFrontRule(),
         FrontlineRule(),
         OccupationRule(),
         WarResolutionRule(),
+        WarDurationRule(),
         DiplomacyRule(),
         TradeRule(),
         AIRulerRule(),

@@ -10,6 +10,8 @@ from worldsim.core.magic import (
     ACADEMY_MAX_LEVEL,
     ACADEMY_MIN_DENSITY,
     LEY_LINE_MANA_BONUS,
+    MANA_CAP_BASE,
+    MANA_CAP_PER_TILE,
     RESEARCH_AFFINITY_STEP,
     RESEARCH_COST_MANA,
     MagicAcademy,
@@ -31,10 +33,11 @@ class ManaRule:
             stats = ctx.stats.get(faction.id)
             if stats is None:
                 continue
-            income = stats.mana_income + LEY_LINE_MANA_BONUS * stats.ley_lines
-            if income <= 0:
+            income = max(0, stats.mana_income + LEY_LINE_MANA_BONUS * stats.ley_lines)
+            cap = MANA_CAP_BASE + MANA_CAP_PER_TILE * stats.tiles
+            mana_pool = min(cap, faction.mana_pool + income)
+            if mana_pool == faction.mana_pool:
                 continue
-            mana_pool = max(0, faction.mana_pool + income)
             updates.append(
                 FactionUpdate(
                     faction_id=faction.id,

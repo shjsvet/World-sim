@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
+MIN_WAR_YEARS = 5
+
 
 class War(BaseModel):
     """Неизменяемая запись войны; перемирие задаётся ``truce_until_year``."""
