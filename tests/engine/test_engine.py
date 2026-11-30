@@ -168,6 +168,19 @@ def test_deterministic_runs() -> None:
     assert run_once() == run_once()
 
 
+def test_low_fertility_still_grows() -> None:
+    """Даже при плодородии 10 население растёт минимум на человека."""
+    engine = SimulationEngine(
+        [PopulationGrowthRule()],
+        Chronicle(),
+        initial_state=make_state(population=10, fertility=10.0),
+    )
+
+    state = engine.step()
+
+    assert state.map.tiles[0].population == 11
+
+
 def test_growth_stops_at_capacity() -> None:
     """Население не превышает ёмкость тайла."""
     engine = SimulationEngine(

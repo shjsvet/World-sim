@@ -53,7 +53,8 @@ class PopulationGrowthRule:
             if tile.population >= capacity or ctx.config.growth_rate <= 0:
                 continue
 
-            growth = int(tile.population * ctx.config.growth_rate * tile.fertility / 100.0)
+            growth_factor = max(0.5, tile.fertility / 100.0)
+            growth = int(tile.population * ctx.config.growth_rate * growth_factor)
             if growth <= 0:
                 growth = 1
             new_population = min(capacity, tile.population + growth)
