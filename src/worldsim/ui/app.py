@@ -777,7 +777,10 @@ def _render_history(engine: SimulationEngine, repo_dir: str) -> None:
     """Панель сохранений: список сохранений и сохранение текущего мира."""
     st.subheader("Сохранения")
     repo = WorldRepo(Path(repo_dir))
-    commits = repo.log()
+    commits = repo.saves()
+    notice = st.session_state.pop("save_notice", None)
+    if notice:
+        st.success(notice)
     st.caption(f"Каталог: `{repo.meta_dir.resolve()}` · сохранений: {len(commits)}")
 
     if not commits:
@@ -809,13 +812,26 @@ def _render_history(engine: SimulationEngine, repo_dir: str) -> None:
             format_func=lambda commit_id: labels[commit_id],
         )
         selected = next(commit for commit in commits if commit.id == selected_id)
-        if st.button("Загрузить сохранение", width="stretch"):
+        columns = st.columns(2)
+        if columns[0].button("Загрузить сохранение", width="stretch"):
             state, chronicle = checkout_snapshot(repo, selected.id)
             st.session_state["engine"] = SimulationEngine(
                 _DEFAULT_RULES,
                 chronicle,
                 initial_state=state,
             )
+            st.rerun()
+        confirmed = st.checkbox(
+            "Подтвердить удаление выбранного сохранения",
+            key=f"delete_confirm_{selected.id[:8]}",
+        )
+        if columns[1].button(
+            "Удалить сохранение",
+            width="stretch",
+            disabled=not confirmed,
+        ):
+            repo.delete_save(selected.id)
+            st.session_state["save_notice"] = "Сохранение удалено."
             st.rerun()
 
     with st.expander("Сохранить текущий мир"):

@@ -336,6 +336,37 @@ class WorldRepo:
             return head
         return None
 
+    def saves(self) -> tuple[Commit, ...]:
+        """Все сохранения в objects, новые сверху."""
+        commits: list[Commit] = []
+        for path in sorted(self.objects_dir.glob("*.json")):
+            try:
+                commits.append(self._read_commit(path.stem))
+            except RepositoryError:
+                continue
+        return tuple(
+            sorted(
+                commits,
+                key=lambda commit: (commit.created_at, commit.id),
+                reverse=True,
+            )
+        )
+
+    def delete_save(self, commit_id: str) -> None:
+        """Удаляет сохранение и чинит HEAD, если он указывал на него."""
+        path = self.objects_dir / f"{commit_id}.json"
+        if not path.exists():
+            raise RepositoryError(f"сохранение не найдено: {commit_id}")
+        path.unlink()
+        remaining = self.saves()
+        if not remaining:
+            return
+        head_branch = self._read_text(self.head_path) if self.head_path.exists() else "main"
+        ref_path = self.refs_dir / head_branch
+        current = self._read_text(ref_path) if ref_path.exists() else None
+        if current == commit_id:
+            self._write_atomic(ref_path, remaining[0].id)
+
     def commit(
         self,
         state: WorldState,

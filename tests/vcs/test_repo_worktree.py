@@ -58,6 +58,32 @@ def test_commit_writes_object_and_refs(tmp_path: Path) -> None:
     assert repo.log() == [commit]
 
 
+def test_delete_save_removes_object_and_fixes_head(tmp_path: Path) -> None:
+    """Удаление сохранения не ломает HEAD и список."""
+    repo = WorldRepo(tmp_path)
+    first = repo.commit(make_state(year=0), "год 0")
+    second = repo.commit(make_state(year=1), "год 1")
+    third = repo.commit(make_state(year=2), "год 2")
+
+    assert [commit.year for commit in repo.saves()] == [2, 1, 0]
+
+    repo.delete_save(second.id)
+    assert [commit.year for commit in repo.saves()] == [2, 0]
+    assert repo.head() is not None
+    assert repo.head().id == third.id
+
+    repo.delete_save(third.id)
+    assert [commit.year for commit in repo.saves()] == [0]
+    assert repo.head() is not None
+    assert repo.head().id == first.id
+
+    repo.delete_save(first.id)
+    assert repo.saves() == ()
+    assert repo.head() is None
+    with pytest.raises(RepositoryError):
+        repo.delete_save(first.id)
+
+
 def test_history_links_parents(tmp_path: object) -> None:
     """Два коммита подряд связаны ``parent_id`` и упорядочены в ``log``."""
     repo = WorldRepo(tmp_path)  # type: ignore[arg-type]
