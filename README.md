@@ -268,6 +268,8 @@ scripts/            # CLI симуляции и проверка докумен�
   инварианты, формат `.worldsim/` и таблица правил.
 - [docs/WORLD_PARAMETERS.md](docs/WORLD_PARAMETERS.md) — все параметры мира,
   их влияние и вклад в баланс сил.
+- [docs/EVENTS.md](docs/EVENTS.md) — все события, условия срабатывания
+  и последствия.
 - [docs/BALANCE.md](docs/BALANCE.md) — baseline и результаты 200-летнего
   балансного прогона.
 - [docs/PERFORMANCE.md](docs/PERFORMANCE.md) — замеры шага 256×256,
