@@ -160,17 +160,42 @@ python scripts/run_sim.py --plugin plugins/mana_rule.py --years 20
 
 ## ИИ-провайдеры (необязательно)
 
-Скопируйте [.env.example](.env.example) в `.env` и заполните ключи. Файл
-`.env` закрыт `.gitignore` и не попадает в репозиторий.
+Скопируйте [.env.example](.env.example) в `.env` в корне проекта и заполните
+ключи. Файл `.env` закрыт `.gitignore` и не попадает в репозиторий.
 
-```bash
+**OpenAI:**
+
+```dotenv
 WORLDSIM_AI_PROVIDER=openai
-OPENAI_API_KEY=...
+OPENAI_API_KEY=sk-...
 OPENAI_MODEL=gpt-4o-mini
 ```
 
-Поддерживаются OpenAI, Groq и локальный Ollama. Без ключей вкладка «ИИ»
-показывает предупреждение и предлагает ручную конфигурацию/fallback-главу.
+**Groq:**
+
+```dotenv
+WORLDSIM_AI_PROVIDER=groq
+GROQ_API_KEY=gsk_...
+GROQ_MODEL=llama-3.1-70b-versatile
+```
+
+**Ollama (локально, без ключа):**
+
+```dotenv
+WORLDSIM_AI_PROVIDER=ollama
+OLLAMA_HOST=http://127.0.0.1:11434
+OLLAMA_MODEL=llama3.1
+```
+
+Перед запуском Ollama выполните `ollama serve` и один раз скачайте модель:
+`ollama pull llama3.1`.
+
+Если `WORLDSIM_AI_PROVIDER` не задан, провайдер определяется по ключам:
+`OPENAI_API_KEY`, затем `GROQ_API_KEY`, затем `OLLAMA_HOST`.
+
+`.env` загружается при старте приложения. После изменения `.env` перезапустите
+`worldsim`. Без ключей вкладка «ИИ» предлагает локальный fallback-разбор
+описания, а не обращается к сети.
 
 ## Сохранения
 

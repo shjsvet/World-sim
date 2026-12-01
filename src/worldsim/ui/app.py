@@ -2,9 +2,30 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import streamlit as st
+
+try:
+    from dotenv import load_dotenv as _load_dotenv  # type: ignore[import-not-found]
+except ImportError:  # optional at runtime; dependency is declared in pyproject
+
+    def _load_dotenv() -> None:
+        """Простой fallback-парсер .env, если python-dotenv не установлен."""
+        path = Path(".env")
+        if not path.is_file():
+            return
+        for raw_line in path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            value = value.strip().strip('"').strip("'")
+            if key:
+                os.environ.setdefault(key, value)
+
 
 import worldsim
 from worldsim.ai.chronicler import fallback_chapter, save_chapter
@@ -41,6 +62,8 @@ from worldsim.ui.thoughts import (
     thoughts_to_markdown,
 )
 from worldsim.vcs.repo import WorldRepo
+
+_load_dotenv()
 
 _DEFAULT_RULES: list[Rule] = default_rules()
 
