@@ -32,21 +32,15 @@ from worldsim.ui.chat import (
     messages_to_markdown,
 )
 from worldsim.ui.chronicle import PAGE_SIZE, page_count, paginate
-from worldsim.ui.figures import LAYERS, tile_layer_figure, timeline_figure
-from worldsim.ui.history import (
-    checkout_snapshot,
-    commit_world,
-    diff_to_parent,
-    run_alternative,
-)
+from worldsim.ui.figures import LAYERS, tile_layer_figure
+from worldsim.ui.history import checkout_snapshot, commit_world
 from worldsim.ui.map_selection import selected_tile_id
 from worldsim.ui.thoughts import (
     format_thought,
     thoughts_by_faction,
     thoughts_to_markdown,
 )
-from worldsim.vcs.diff import Diff
-from worldsim.vcs.repo import RepositoryError, WorldRepo
+from worldsim.vcs.repo import WorldRepo
 
 _DEFAULT_RULES: list[Rule] = default_rules()
 
@@ -200,9 +194,9 @@ def main() -> None:
             format_func=lambda name: _LAYER_LABELS.get(name, name),
         )
         repo_dir = st.text_input(
-            "Каталог истории",
-            value=".worldsim",
-            help="Где хранить коммиты, ветки и теги.",
+            "Каталог сохранений",
+            value=".",
+            help="Сохранения будут лежать в <каталог>/.worldsim/objects.",
         )
         st.divider()
         st.header("ИИ-правители")
@@ -779,60 +773,43 @@ def _render_chronicle(engine: SimulationEngine) -> None:
         st.info("Под выбранные фильтры событий нет.")
 
 
-def _render_diff(diff: Diff, key: str) -> None:
-    """Показывает изменения с постраничной таблицей по 15 строк."""
-    owner_pages = diff.owner_pages(15)
-    state_key = f"diff_page_{key[:8]}"
-    if st.session_state.get(state_key, 1) > owner_pages:
-        st.session_state[state_key] = 1
-    if owner_pages > 1:
-        page = st.number_input(
-            "Страница изменений",
-            min_value=1,
-            max_value=owner_pages,
-            value=1,
-            step=1,
-            key=state_key,
-        )
-    else:
-        page = 1
-    st.markdown(diff.to_markdown(page=int(page), page_size=15))
-
-
 def _render_history(engine: SimulationEngine, repo_dir: str) -> None:
-    """Панель истории: коммиты, checkout, ветки и альтернативные реальности."""
-    st.subheader("История версий")
+    """Панель сохранений: список сохранений и сохранение текущего мира."""
+    st.subheader("Сохранения")
     repo = WorldRepo(Path(repo_dir))
     commits = repo.log()
-    st.caption(
-        f"Репозиторий: `{Path(repo_dir).resolve()}` · ветка: "
-        f"{repo.current_branch()} · коммитов: {len(commits)}"
-    )
-    selected_id: str | None = None
+    st.caption(f"Каталог: `{repo.meta_dir.resolve()}` · сохранений: {len(commits)}")
 
     if not commits:
-        st.info("Коммитов пока нет — сохраните текущий мир ниже.")
+        st.info("Сохранений пока нет — сохраните текущий мир ниже.")
     else:
-        st.plotly_chart(
-            timeline_figure(commits),
+        st.dataframe(
+            [
+                {
+                    "Год": commit.year,
+                    "Дата": commit.created_at.strftime("%Y-%m-%d %H:%M"),
+                    "Комментарий": commit.message,
+                    "ID": commit.id[:8],
+                }
+                for commit in commits
+            ],
             width="stretch",
-            config={"displayModeBar": False},
+            hide_index=True,
         )
         labels = {
-            commit.id: (f"{commit.year} · {commit.branch} · {commit.id[:8]} — {commit.message}")
+            commit.id: (
+                f"{commit.year} · {commit.created_at:%Y-%m-%d %H:%M} "
+                f"· {commit.id[:8]} — {commit.message}"
+            )
             for commit in commits
         }
         selected_id = st.selectbox(
-            "Коммит",
+            "Сохранение",
             list(labels),
             format_func=lambda commit_id: labels[commit_id],
         )
         selected = next(commit for commit in commits if commit.id == selected_id)
-        _render_diff(diff_to_parent(repo, selected), selected.id)
-
-        st.text_input("Имя новой ветки", value="alt", key="branch_name")
-        columns = st.columns(2)
-        if columns[0].button("Переключиться на коммит", width="stretch"):
+        if st.button("Загрузить сохранение", width="stretch"):
             state, chronicle = checkout_snapshot(repo, selected.id)
             st.session_state["engine"] = SimulationEngine(
                 _DEFAULT_RULES,
@@ -840,56 +817,14 @@ def _render_history(engine: SimulationEngine, repo_dir: str) -> None:
                 initial_state=state,
             )
             st.rerun()
-        if columns[1].button("Создать ветку", width="stretch"):
-            try:
-                repo.create_branch(st.session_state["branch_name"], from_ref=selected.id)
-            except RepositoryError as exc:
-                st.error(str(exc))
-            else:
-                st.success(f"Ветка {st.session_state['branch_name']} создана.")
-                st.rerun()
 
-        with st.expander("Создать альтернативную реальность"):
-            aggression = st.slider(
-                "Агрессивность мира",
-                min_value=0.0,
-                max_value=1.0,
-                value=float(engine.state.config.aggression),
-                step=0.05,
-            )
-            years = st.number_input("Лет вперёд", min_value=1, max_value=200, value=50)
-            alt_branch = st.text_input("Ветка", value="alt", key="alt_branch")
-            if st.button("Запустить альтернативу"):
-                try:
-                    commit, diff = run_alternative(
-                        repo,
-                        selected.id,
-                        alt_branch,
-                        aggression=aggression,
-                        years=int(years),
-                        rules=_DEFAULT_RULES,
-                        message=f"alt: агрессия {aggression}",
-                    )
-                except (RepositoryError, ValueError) as exc:
-                    st.error(str(exc))
-                else:
-                    st.success(f"Коммит {commit.id[:8]} в ветке {alt_branch}")
-                    _render_diff(diff, commit.id)
-                    state, chronicle = repo.checkout_branch(alt_branch)
-                    st.session_state["engine"] = SimulationEngine(
-                        _DEFAULT_RULES,
-                        chronicle,
-                        initial_state=state,
-                    )
-                    st.rerun()
-
-    with st.expander("Закоммитить текущий мир"):
+    with st.expander("Сохранить текущий мир"):
         message = st.text_input(
-            "Сообщение коммита",
+            "Комментарий к сохранению",
             value=f"год {engine.state.year}",
             key="commit_message",
         )
-        if st.button("Создать коммит"):
+        if st.button("Сохранить"):
             commit_world(repo, engine.state, engine.chronicle, message)
             st.rerun()
 
