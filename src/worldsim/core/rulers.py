@@ -53,6 +53,7 @@ class RulerThought(BaseModel):
     text: str = Field(min_length=1, max_length=1000)
     action: str = ""
     target_tile_id: int | None = Field(default=None, ge=0)
+    target_faction_id: int | None = Field(default=None, ge=0)
 
 
 class StandingOrder(BaseModel):

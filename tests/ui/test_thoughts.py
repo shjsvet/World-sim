@@ -66,6 +66,24 @@ def test_empty_grouping() -> None:
     assert grouped == {0: ()}
 
 
+def test_declare_war_thought_shows_target() -> None:
+    """Мысль об объявлении войны содержит название цели."""
+    thought = RulerThought(
+        id=0,
+        faction_id=0,
+        year=5,
+        text="Идём на соседа.",
+        action="declare_war",
+        target_tile_id=3,
+        target_faction_id=1,
+    )
+
+    text = format_thought(thought, "Альянс", "Орда")
+
+    assert "Объявление войны" in text
+    assert "**Нападает на:** Орда" in text
+
+
 def test_format_thought_contains_fields() -> None:
     """Формат содержит год, фракцию, действие и текст."""
     thought = make_thought(

@@ -170,6 +170,7 @@ flowchart LR
 | 20 | `WarResolutionRule` | `engine/rules/war.py` |
 | 21 | `OccupationRule` | `engine/rules/army.py` |
 | 25 | `TradeRule` | `engine/rules/trade.py` |
+| 29 | `NegotiationRule` | `engine/rules/negotiation.py` |
 | 29 | `WarDurationRule` | `engine/rules/war_duration.py` |
 | 30 | `DiplomacyRule` | `engine/rules/diplomacy.py` |
 | 31 | `ManaCapRule` | `engine/rules/magic.py` |

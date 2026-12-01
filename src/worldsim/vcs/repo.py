@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+from copy import deepcopy
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -165,6 +166,29 @@ def compute_commit_id(
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
+def _legacy_snapshot_hash(snapshot: dict[str, object]) -> str:
+    """Считает хеш старого формата без новых полей войны и мыслей."""
+    data = deepcopy(snapshot)
+    raw_wars = data.get("wars")
+    raw_thoughts = data.get("thoughts")
+    if isinstance(raw_wars, list):
+        for war in raw_wars:
+            if isinstance(war, dict):
+                war.pop("attacker_tiles_captured", None)
+                war.pop("defender_tiles_captured", None)
+    if isinstance(raw_thoughts, list):
+        for thought in raw_thoughts:
+            if isinstance(thought, dict):
+                thought.pop("target_faction_id", None)
+    payload = json.dumps(
+        data,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
 def _repair_snapshot(snapshot: dict[str, object]) -> dict[str, object] | None:
     """Убирает академии, оставшиеся на чужих тайлах в старых снимках.
 
@@ -306,7 +330,11 @@ class WorldRepo:
             repaired = True
         except ValueError as exc:
             raise RepositoryError(f"повреждённый объект {commit_id}") from exc
-        if not repaired and state.snapshot_hash() != commit.snapshot_hash:
+        if (
+            not repaired
+            and state.snapshot_hash() != commit.snapshot_hash
+            and _legacy_snapshot_hash(snapshot) != commit.snapshot_hash
+        ):
             raise RepositoryError(f"хеш снимка не совпадает с коммитом {commit_id}")
         return commit, state, history
 

@@ -61,6 +61,7 @@ from worldsim.ui.thoughts import (
     thoughts_by_faction,
     thoughts_to_markdown,
 )
+from worldsim.ui.wars import war_rows
 from worldsim.vcs.repo import WorldRepo
 
 _load_dotenv()
@@ -344,6 +345,7 @@ def _render_world(engine: SimulationEngine, layer: str, use_llm: bool) -> None:
     st.divider()
 
     _render_factions(state)
+    _render_wars(state)
     _render_trade(state)
     _render_supply(state)
     _render_tile_panel(state)
@@ -503,6 +505,23 @@ def _render_trade(state: WorldState) -> None:
             width="stretch",
             hide_index=True,
         )
+
+
+def _render_wars(state: WorldState) -> None:
+    """Показывает активные войны, силы и территориальные изменения."""
+    rows = war_rows(state)
+    with st.expander(
+        f"Текущие войны ({len(rows)})",
+        expanded=bool(rows),
+    ):
+        st.caption(
+            "Силы — военная мощь фракций. Захвачено — число тайлов, "
+            "перешедших к стороне за эту войну."
+        )
+        if not rows:
+            st.info("Сейчас активных войн нет.")
+            return
+        st.dataframe(rows, width="stretch", hide_index=True)
 
 
 def _render_supply(state: WorldState) -> None:
@@ -980,7 +999,18 @@ def _render_thoughts(engine: SimulationEngine) -> None:
 
     for thought in entries:
         with st.container(border=True):
-            st.markdown(format_thought(thought, names[thought.faction_id]))
+            target_name = (
+                names.get(thought.target_faction_id)
+                if thought.target_faction_id is not None
+                else None
+            )
+            st.markdown(
+                format_thought(
+                    thought,
+                    names[thought.faction_id],
+                    target_name,
+                )
+            )
     st.download_button(
         "Скачать дневник .md",
         data=thoughts_to_markdown(entries, state.factions),

@@ -9,13 +9,16 @@ from worldsim.ai.client import Message
 from worldsim.ai.orchestrator import AIRulerOrchestrator
 from worldsim.ai.ruler import RulerAction, RulerDecision
 from worldsim.core.chronicle import Chronicle
+from worldsim.core.diplomacy import War
 from worldsim.core.faction import Faction, Ideology
 from worldsim.core.geography import Biome, RegionData, WorldMap
 from worldsim.core.rulers import RulerProfile, StandingOrder
 from worldsim.core.state import WorldConfig, WorldState
 from worldsim.engine.engine import SimulationEngine
 from worldsim.engine.rules.ai_ruler import AIRulerRule
+from worldsim.engine.rules.negotiation import NegotiationRule
 from worldsim.engine.rules.orders import StandingOrderRule
+from worldsim.ui.thoughts import format_thought
 
 
 class FakeClient:
@@ -144,6 +147,64 @@ def test_without_client_uses_fallback() -> None:
     assert result.year == 1
     assert len(result.thoughts) == 1
     assert result.thoughts[0].action == RulerAction.PROPOSE_PEACE.value
+
+
+def test_declare_war_thought_has_target_name() -> None:
+    """Мысль об объявлении войны содержит цель."""
+    first = make_faction(0, capital=0).evolve(aggressiveness=0.8)
+    second = make_faction(1, capital=1)
+    state = make_state(
+        factions=(first, second),
+        rulers=(
+            RulerProfile(faction_id=0, name="Король"),
+            RulerProfile(faction_id=1, name="Вождь"),
+        ),
+    )
+    engine = make_engine(state)
+
+    result = AIRulerOrchestrator().run_year(engine)
+
+    thought = next(item for item in result.thoughts if item.action == RulerAction.DECLARE_WAR.value)
+    assert thought.target_faction_id == second.id
+    rendered = format_thought(thought, first.name, second.name)
+    assert "**Нападает на:**" in rendered
+    assert second.name in rendered
+
+
+def test_peace_offer_gets_status_in_same_year() -> None:
+    """Мысль о мире получает принято/отказано сразу."""
+    first = make_faction(0, capital=0, morale=0.1).evolve(army_size=100.0)
+    second = make_faction(1, capital=1).evolve(army_size=10.0)
+    state = make_state(
+        factions=(first, second),
+        rulers=(
+            RulerProfile(faction_id=0, name="Король"),
+            RulerProfile(faction_id=1, name="Вождь"),
+        ),
+    ).evolve(
+        wars=(
+            War(
+                id=0,
+                attacker_id=first.id,
+                defender_id=second.id,
+                started_year=0,
+            ),
+        )
+    )
+    engine = SimulationEngine(
+        [AIRulerRule(), NegotiationRule()],
+        Chronicle(),
+        initial_state=state,
+    )
+
+    result = AIRulerOrchestrator().run_year(engine)
+
+    thought = next(
+        item for item in result.thoughts if item.action == RulerAction.PROPOSE_PEACE.value
+    )
+    assert "**Мирный договор:** принято" in thought.text
+    message = next(item for item in result.diplomatic_messages if item.kind.value == "peace")
+    assert message.accepted is True
 
 
 def test_decision_interval_skips_years() -> None:

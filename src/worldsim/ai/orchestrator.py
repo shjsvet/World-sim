@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from worldsim.ai.client import LLMClient
 from worldsim.ai.diplomacy_chat import DiplomacyChat
-from worldsim.ai.ruler import LLMRuler, RulerDecision, fallback_decision
+from worldsim.ai.ruler import LLMRuler, RulerAction, RulerDecision, fallback_decision
 from worldsim.core.faction import Faction
-from worldsim.core.rulers import DiplomaticMessage, RulerThought
+from worldsim.core.rulers import DiplomaticMessage, MessageKind, RulerThought
 from worldsim.core.state import WorldState
 from worldsim.engine.engine import SimulationEngine
 from worldsim.engine.rules import AICommand
@@ -36,6 +36,7 @@ class AIRulerOrchestrator:
         commands: list[AICommand] = []
         thoughts: list[RulerThought] = []
         next_thought_id = max((thought.id for thought in state.thoughts), default=-1) + 1
+        messages = list(self._auto_chat(state)) if self._auto_chat_enabled else []
 
         for faction in state.factions:
             profile = profiles.get(faction.id)
@@ -45,6 +46,11 @@ class AIRulerOrchestrator:
                 continue
             decision = self._decide(state, faction)
             commands.append(AICommand(faction_id=faction.id, decision=decision))
+            target_faction_id: int | None = None
+            if decision.target_tile_id is not None and 0 <= decision.target_tile_id < len(
+                state.map.tiles
+            ):
+                target_faction_id = state.map.by_id(decision.target_tile_id).owner_id
             thoughts.append(
                 RulerThought(
                     id=next_thought_id,
@@ -53,17 +59,33 @@ class AIRulerOrchestrator:
                     text=decision.thought,
                     action=decision.action.value,
                     target_tile_id=decision.target_tile_id,
+                    target_faction_id=target_faction_id,
                 )
             )
             next_thought_id += 1
+            if decision.action is RulerAction.PROPOSE_PEACE:
+                offer = _peace_offer(state, faction)
+                if offer is not None:
+                    messages.append(offer)
+
+        if messages:
+            start_id = (
+                max(
+                    (message.id for message in state.diplomatic_messages),
+                    default=-1,
+                )
+                + 1
+            )
+            messages = [
+                message.model_copy(update={"id": start_id + index})
+                for index, message in enumerate(messages)
+            ]
+            engine.record_messages(tuple(messages))
 
         engine.queue_decisions(commands)
-        messages = self._auto_chat(engine.state) if self._auto_chat_enabled else ()
         engine.step()
         if thoughts:
-            engine.record_thoughts(tuple(thoughts))
-        if messages:
-            engine.record_messages(messages)
+            engine.record_thoughts(_with_peace_status(thoughts, engine.state))
         return engine.state
 
     def _auto_chat(self, state: WorldState) -> tuple[DiplomaticMessage, ...]:
@@ -125,3 +147,45 @@ def _dialogue_pair(
     if len(factions) >= 2:
         return factions[0], factions[1], "offer"
     return None
+
+
+def _peace_offer(
+    state: WorldState,
+    faction: Faction,
+) -> DiplomaticMessage | None:
+    """Создаёт предложение мира текущему противнику."""
+    for war in state.wars:
+        if not war.active or faction.id not in {war.attacker_id, war.defender_id}:
+            continue
+        recipient_id = war.defender_id if war.attacker_id == faction.id else war.attacker_id
+        return DiplomaticMessage(
+            id=0,
+            year=state.year,
+            sender_id=faction.id,
+            recipient_id=recipient_id,
+            kind=MessageKind.PEACE,
+            text="Предлагаю мир: война истощает обе стороны.",
+        )
+    return None
+
+
+def _with_peace_status(
+    thoughts: list[RulerThought],
+    state: WorldState,
+) -> tuple[RulerThought, ...]:
+    """Добавляет в мысли результат мирного предложения того же года."""
+    statuses: dict[tuple[int, int], bool | None] = {}
+    for message in state.diplomatic_messages:
+        if message.kind is MessageKind.PEACE:
+            statuses[(message.sender_id, message.year)] = message.accepted
+    updated: list[RulerThought] = []
+    for thought in thoughts:
+        key = (thought.faction_id, thought.year)
+        if thought.action != "propose_peace" or key not in statuses:
+            updated.append(thought)
+            continue
+        accepted = statuses[key]
+        label = "принято" if accepted else "отказано"
+        text = f"{thought.text[:850]}\n\n**Мирный договор:** {label}"
+        updated.append(thought.model_copy(update={"text": text}))
+    return tuple(updated)

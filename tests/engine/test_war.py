@@ -147,8 +147,11 @@ def test_strong_attacker_captures_tile() -> None:
 
     updated = engine.step()
     tile = updated.map.tiles[1]
+    war = next(item for item in updated.wars if item.attacker_id == 0)
 
     assert tile.owner_id == 0
+    assert war.attacker_tiles_captured == 1
+    assert war.defender_tiles_captured == 0
     assert tile.army_presence >= 1
     assert tile.unrest == pytest.approx(30.0)
     assert tile.happiness == pytest.approx(50.0)

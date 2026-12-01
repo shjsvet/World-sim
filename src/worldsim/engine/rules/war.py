@@ -179,11 +179,19 @@ class WarResolutionRule:
                 events.append(war_event)
             attacker_losses = attacker_loss if war.attacker_id == attacker.id else defender_loss
             defender_losses = defender_loss if war.attacker_id == attacker.id else attacker_loss
+            attacker_captures = war.attacker_tiles_captured + (
+                1 if captured and war.attacker_id == attacker.id else 0
+            )
+            defender_captures = war.defender_tiles_captured + (
+                1 if captured and war.defender_id == attacker.id else 0
+            )
             wars[war.id] = war.model_copy(
                 update={
                     "battles": war.battles + 1,
                     "attacker_losses": war.attacker_losses + attacker_losses,
                     "defender_losses": war.defender_losses + defender_losses,
+                    "attacker_tiles_captured": attacker_captures,
+                    "defender_tiles_captured": defender_captures,
                     "active": True,
                 }
             )

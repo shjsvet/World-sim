@@ -11,6 +11,7 @@ from worldsim.engine.rules.expansion import ExpansionRule
 from worldsim.engine.rules.extraction import ExtractionRule
 from worldsim.engine.rules.magic import AcademyRule, MagicResearchRule, ManaCapRule, ManaRule
 from worldsim.engine.rules.march import MarchRule
+from worldsim.engine.rules.negotiation import NegotiationRule
 from worldsim.engine.rules.orders import StandingOrderRule
 from worldsim.engine.rules.population import PopulationGrowthRule
 from worldsim.engine.rules.random_events import FamineRule, PlagueRule
@@ -45,6 +46,7 @@ def default_rules() -> list[Rule]:
         FrontlineRule(),
         OccupationRule(),
         WarResolutionRule(),
+        NegotiationRule(),
         WarDurationRule(),
         DiplomacyRule(),
         TradeRule(),

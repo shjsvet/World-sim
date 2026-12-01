@@ -13,6 +13,7 @@ _ACTION_LABELS = {
     "extract_resource": "Добыча ресурсов",
     "redistribute_population": "Переселение",
     "propose_peace": "Предложение мира",
+    "declare_war": "Объявление войны",
     "offer_trade": "Торговое предложение",
     "move_army": "Поход армии",
     "found_religion": "Новая религия",
@@ -38,13 +39,35 @@ def thoughts_by_faction(
     }
 
 
-def format_thought(thought: RulerThought, faction_name: str) -> str:
+def _target_label(thought: RulerThought, target_name: str | None) -> str | None:
+    """Название цели действия, если она известна."""
+    if target_name:
+        return target_name
+    if thought.target_faction_id is not None:
+        return f"фракция {thought.target_faction_id}"
+    if thought.target_tile_id is not None:
+        return f"тайл {thought.target_tile_id}"
+    return None
+
+
+def format_thought(
+    thought: RulerThought,
+    faction_name: str,
+    target_name: str | None = None,
+) -> str:
     """Форматирует одну мысль для markdown/UI."""
-    return (
-        f"**Год {thought.year} · {faction_name}**\n\n"
-        f"**Действие:** {action_label(thought.action)}\n\n"
-        f"{thought.text}"
-    )
+    lines = [
+        f"**Год {thought.year} · {faction_name}**",
+        "",
+        f"**Действие:** {action_label(thought.action)}",
+        "",
+    ]
+    if thought.action == "declare_war":
+        target = _target_label(thought, target_name)
+        if target is not None:
+            lines.extend([f"**Нападает на:** {target}", ""])
+    lines.append(thought.text)
+    return "\n".join(lines)
 
 
 def thoughts_to_markdown(
@@ -63,6 +86,16 @@ def thoughts_to_markdown(
         for thought in entries:
             lines.append(f"### Год {thought.year} — {action_label(thought.action)}")
             lines.append("")
+            if thought.action == "declare_war":
+                target = _target_label(
+                    thought,
+                    names.get(thought.target_faction_id)
+                    if thought.target_faction_id is not None
+                    else None,
+                )
+                if target is not None:
+                    lines.append(f"**Нападает на:** {target}")
+                    lines.append("")
             lines.append(thought.text)
             lines.append("")
     if len(lines) == 2:

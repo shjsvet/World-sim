@@ -47,9 +47,12 @@ def format_message(
     """Форматирует сообщение для карточки."""
     sender = faction_names.get(message.sender_id, f"Фракция {message.sender_id}")
     recipient = faction_names.get(message.recipient_id, f"Фракция {message.recipient_id}")
+    status = ""
+    if message.accepted is not None:
+        status = "\n\n**Статус:** принято" if message.accepted else "\n\n**Статус:** отказано"
     return (
         f"**Год {message.year} · {sender} → {recipient}**\n\n"
-        f"**{kind_label(message.kind)}:** {message.text}"
+        f"**{kind_label(message.kind)}:** {message.text}{status}"
     )
 
 

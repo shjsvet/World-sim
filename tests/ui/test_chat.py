@@ -88,6 +88,22 @@ def test_format_message_contains_participants() -> None:
     assert "Давайте жить мирно." in text
 
 
+def test_peace_message_shows_status() -> None:
+    """У мирного предложения виден статус принято/отказано."""
+    accepted = make_message(
+        1,
+        kind=MessageKind.PEACE,
+        text="Мир?",
+    ).model_copy(update={"accepted": True})
+    rejected = accepted.model_copy(update={"id": 2, "accepted": False})
+
+    accepted_text = format_message(accepted, {0: "Альянс", 1: "Орда"})
+    rejected_text = format_message(rejected, {0: "Альянс", 1: "Орда"})
+
+    assert "**Статус:** принято" in accepted_text
+    assert "**Статус:** отказано" in rejected_text
+
+
 def test_kind_label() -> None:
     """Тип сообщения переводится на русский."""
     assert kind_label(MessageKind.TRADE) == "Торговля"
