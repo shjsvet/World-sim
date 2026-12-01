@@ -171,6 +171,17 @@ OPENAI_API_KEY=sk-...
 OPENAI_MODEL=gpt-4o-mini
 ```
 
+**DeepSeek:**
+
+```dotenv
+WORLDSIM_AI_PROVIDER=deepseek
+DEEPSEEK_API_KEY=sk-...
+DEEPSEEK_MODEL=deepseek-chat
+```
+
+Для рассуждающей модели можно указать `DEEPSEEK_MODEL=deepseek-reasoner`.
+Базовый URL по умолчанию — `https://api.deepseek.com`.
+
 **Groq:**
 
 ```dotenv
@@ -191,7 +202,8 @@ OLLAMA_MODEL=llama3.1
 `ollama pull llama3.1`.
 
 Если `WORLDSIM_AI_PROVIDER` не задан, провайдер определяется по ключам:
-`OPENAI_API_KEY`, затем `GROQ_API_KEY`, затем `OLLAMA_HOST`.
+`OPENAI_API_KEY`, затем `DEEPSEEK_API_KEY`, затем `GROQ_API_KEY`, затем
+`OLLAMA_HOST`.
 
 `.env` загружается при старте приложения. После изменения `.env` перезапустите
 `worldsim`. Без ключей вкладка «ИИ» предлагает локальный fallback-разбор

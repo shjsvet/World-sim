@@ -10,6 +10,7 @@ import pytest
 from worldsim.ai.client import (
     DEFAULT_TIMEOUT,
     AIUnavailableError,
+    DeepSeekClient,
     GroqClient,
     LLMClient,
     Message,
@@ -186,6 +187,24 @@ def test_ollama_json_mode() -> None:
     assert json.loads(captured[0].content)["format"] == "json"
 
 
+def test_deepseek_uses_compatible_endpoint() -> None:
+    """DeepSeek использует свой base URL и модель по умолчанию."""
+    captured: list[httpx.Request] = []
+    client = DeepSeekClient(
+        "ds-key",
+        transport=make_handler(
+            [httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})],
+            captured,
+        ),
+    )
+
+    assert client.complete([Message(role="user", content="hi")]) == "ok"
+    request = captured[0]
+    assert str(request.url) == "https://api.deepseek.com/chat/completions"
+    assert json.loads(request.content)["model"] == "deepseek-chat"
+    assert request.headers["authorization"] == "Bearer ds-key"
+
+
 def test_key_is_not_leaked() -> None:
     """Ключ не попадает в repr и текст исключения."""
     client = make_client([httpx.Response(500), httpx.Response(500), httpx.Response(500)])
@@ -212,6 +231,7 @@ def test_client_implements_protocol() -> None:
     assert isinstance(client, LLMClient)
     assert isinstance(OllamaClient(), LLMClient)
     assert isinstance(GroqClient("key"), LLMClient)
+    assert isinstance(DeepSeekClient("key"), LLMClient)
 
 
 def clear_env(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -222,6 +242,9 @@ def clear_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "OPENAI_MODEL",
         "GROQ_API_KEY",
         "GROQ_MODEL",
+        "DEEPSEEK_API_KEY",
+        "DEEPSEEK_MODEL",
+        "DEEPSEEK_BASE_URL",
         "OLLAMA_HOST",
         "OLLAMA_MODEL",
     ):
@@ -245,6 +268,27 @@ def test_create_client_auto_groq(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GROQ_API_KEY", "key")
 
     assert isinstance(create_client(), GroqClient)
+
+
+def test_create_client_auto_deepseek(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Автоопределение DeepSeek по ключу."""
+    clear_env(monkeypatch)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "key")
+
+    assert isinstance(create_client(), DeepSeekClient)
+
+
+def test_create_client_explicit_deepseek(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Явный провайдер deepseek берёт модель из окружения."""
+    clear_env(monkeypatch)
+    monkeypatch.setenv("WORLDSIM_AI_PROVIDER", "deepseek")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "key")
+    monkeypatch.setenv("DEEPSEEK_MODEL", "deepseek-reasoner")
+
+    client = create_client()
+
+    assert isinstance(client, DeepSeekClient)
+    assert client.model == "deepseek-reasoner"
 
 
 def test_create_client_auto_ollama(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -271,6 +315,8 @@ def test_create_client_missing_key(monkeypatch: pytest.MonkeyPatch) -> None:
         create_client("openai")
     with pytest.raises(AIUnavailableError):
         create_client("groq")
+    with pytest.raises(AIUnavailableError):
+        create_client("deepseek")
 
 
 def test_create_client_unknown_provider(monkeypatch: pytest.MonkeyPatch) -> None:

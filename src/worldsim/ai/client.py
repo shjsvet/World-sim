@@ -18,6 +18,8 @@ DEFAULT_TIMEOUT = 30.0
 RETRY_ATTEMPTS = 2
 DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
 DEFAULT_GROQ_MODEL = "llama-3.1-70b-versatile"
+DEFAULT_DEEPSEEK_MODEL = "deepseek-chat"
+DEFAULT_DEEPSEEK_BASE_URL = "https://api.deepseek.com"
 DEFAULT_OLLAMA_MODEL = "llama3.1"
 DEFAULT_OLLAMA_HOST = "http://127.0.0.1:11434"
 
@@ -197,6 +199,29 @@ class GroqClient(OpenAIClient):
         )
 
 
+class DeepSeekClient(OpenAIClient):
+    """Клиент DeepSeek (OpenAI-совместимый API)."""
+
+    def __init__(
+        self,
+        api_key: str,
+        *,
+        model: str = DEFAULT_DEEPSEEK_MODEL,
+        base_url: str = DEFAULT_DEEPSEEK_BASE_URL,
+        transport: httpx.BaseTransport | None = None,
+        timeout: float = DEFAULT_TIMEOUT,
+        sleeper: Callable[[float], None] = time.sleep,
+    ) -> None:
+        super().__init__(
+            api_key,
+            model=model,
+            base_url=base_url,
+            transport=transport,
+            timeout=timeout,
+            sleeper=sleeper,
+        )
+
+
 class OllamaClient(_HttpLLMClient):
     """Клиент локального Ollama (``POST /api/chat``)."""
 
@@ -266,6 +291,18 @@ def create_client(provider: str | None = None) -> LLMClient:
             key,
             model=os.environ.get("GROQ_MODEL", DEFAULT_GROQ_MODEL),
         )
+    if chosen == "deepseek":
+        key = os.environ.get("DEEPSEEK_API_KEY")
+        if not key:
+            raise AIUnavailableError("не задан DEEPSEEK_API_KEY")
+        return DeepSeekClient(
+            key,
+            model=os.environ.get("DEEPSEEK_MODEL", DEFAULT_DEEPSEEK_MODEL),
+            base_url=os.environ.get(
+                "DEEPSEEK_BASE_URL",
+                DEFAULT_DEEPSEEK_BASE_URL,
+            ),
+        )
     if chosen == "ollama":
         return OllamaClient(
             model=os.environ.get("OLLAMA_MODEL", DEFAULT_OLLAMA_MODEL),
@@ -276,6 +313,8 @@ def create_client(provider: str | None = None) -> LLMClient:
 
     if os.environ.get("OPENAI_API_KEY"):
         return create_client("openai")
+    if os.environ.get("DEEPSEEK_API_KEY"):
+        return create_client("deepseek")
     if os.environ.get("GROQ_API_KEY"):
         return create_client("groq")
     if os.environ.get("OLLAMA_HOST"):
