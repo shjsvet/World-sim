@@ -165,6 +165,44 @@ def compute_commit_id(
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
+def _repair_snapshot(snapshot: dict[str, object]) -> dict[str, object] | None:
+    """Убирает академии, оставшиеся на чужих тайлах в старых снимках.
+
+    До исправления правила войны академия могла остаться на захваченном
+    тайле. Такие снимки больше не проходят валидацию; для совместимости
+    с историей чистим только этот известный вид повреждения.
+    """
+    raw_academies = snapshot.get("academies")
+    map_data = snapshot.get("map")
+    if not isinstance(raw_academies, list) or not isinstance(map_data, dict):
+        return None
+    raw_tiles = map_data.get("tiles")
+    raw_factions = snapshot.get("factions")
+    if not isinstance(raw_tiles, list) or not isinstance(raw_factions, list):
+        return None
+    owners = {tile.get("id"): tile.get("owner_id") for tile in raw_tiles if isinstance(tile, dict)}
+    faction_ids = {faction.get("id") for faction in raw_factions if isinstance(faction, dict)}
+    valid: list[object] = []
+    seen_tiles: set[object] = set()
+    for academy in raw_academies:
+        if not isinstance(academy, dict):
+            continue
+        tile_id = academy.get("tile_id")
+        faction_id = academy.get("faction_id")
+        if (
+            faction_id in faction_ids
+            and owners.get(tile_id) == faction_id
+            and tile_id not in seen_tiles
+        ):
+            valid.append(academy)
+            seen_tiles.add(tile_id)
+    if len(valid) == len(raw_academies):
+        return None
+    repaired = dict(snapshot)
+    repaired["academies"] = valid
+    return repaired
+
+
 class WorldRepo:
     """Файловый репозиторий версий в каталоге ``.worldsim/``.
 
@@ -252,12 +290,23 @@ class WorldRepo:
         chronicle = data.get("chronicle")
         if not isinstance(snapshot, dict) or not isinstance(chronicle, dict):
             raise RepositoryError(f"объект {commit_id} не содержит снимок и летопись")
+        repaired = False
         try:
             state = WorldState.model_validate(snapshot)
             history = Chronicle.from_json(json.dumps(chronicle, ensure_ascii=False))
-        except (ValidationError, ValueError) as exc:
+        except ValidationError:
+            fixed = _repair_snapshot(snapshot)
+            if fixed is None:
+                raise RepositoryError(f"повреждённый объект {commit_id}") from None
+            try:
+                state = WorldState.model_validate(fixed)
+                history = Chronicle.from_json(json.dumps(chronicle, ensure_ascii=False))
+            except (ValidationError, ValueError) as exc:
+                raise RepositoryError(f"повреждённый объект {commit_id}") from exc
+            repaired = True
+        except ValueError as exc:
             raise RepositoryError(f"повреждённый объект {commit_id}") from exc
-        if state.snapshot_hash() != commit.snapshot_hash:
+        if not repaired and state.snapshot_hash() != commit.snapshot_hash:
             raise RepositoryError(f"хеш снимка не совпадает с коммитом {commit_id}")
         return commit, state, history
 

@@ -45,6 +45,7 @@ from worldsim.ui.thoughts import (
     thoughts_by_faction,
     thoughts_to_markdown,
 )
+from worldsim.vcs.diff import Diff
 from worldsim.vcs.repo import RepositoryError, WorldRepo
 
 _DEFAULT_RULES: list[Rule] = default_rules()
@@ -778,6 +779,26 @@ def _render_chronicle(engine: SimulationEngine) -> None:
         st.info("Под выбранные фильтры событий нет.")
 
 
+def _render_diff(diff: Diff, key: str) -> None:
+    """Показывает изменения с постраничной таблицей по 15 строк."""
+    owner_pages = diff.owner_pages(15)
+    state_key = f"diff_page_{key[:8]}"
+    if st.session_state.get(state_key, 1) > owner_pages:
+        st.session_state[state_key] = 1
+    if owner_pages > 1:
+        page = st.number_input(
+            "Страница изменений",
+            min_value=1,
+            max_value=owner_pages,
+            value=1,
+            step=1,
+            key=state_key,
+        )
+    else:
+        page = 1
+    st.markdown(diff.to_markdown(page=int(page), page_size=15))
+
+
 def _render_history(engine: SimulationEngine, repo_dir: str) -> None:
     """Панель истории: коммиты, checkout, ветки и альтернативные реальности."""
     st.subheader("История версий")
@@ -807,7 +828,7 @@ def _render_history(engine: SimulationEngine, repo_dir: str) -> None:
             format_func=lambda commit_id: labels[commit_id],
         )
         selected = next(commit for commit in commits if commit.id == selected_id)
-        st.markdown(diff_to_parent(repo, selected).to_markdown())
+        _render_diff(diff_to_parent(repo, selected), selected.id)
 
         st.text_input("Имя новой ветки", value="alt", key="branch_name")
         columns = st.columns(2)
@@ -853,7 +874,7 @@ def _render_history(engine: SimulationEngine, repo_dir: str) -> None:
                     st.error(str(exc))
                 else:
                     st.success(f"Коммит {commit.id[:8]} в ветке {alt_branch}")
-                    st.markdown(diff.to_markdown())
+                    _render_diff(diff, commit.id)
                     state, chronicle = repo.checkout_branch(alt_branch)
                     st.session_state["engine"] = SimulationEngine(
                         _DEFAULT_RULES,

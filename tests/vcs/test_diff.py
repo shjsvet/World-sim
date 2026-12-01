@@ -128,6 +128,25 @@ def test_markdown_contains_tables(tmp_path: Path) -> None:
     assert "Изменений нет" not in markdown
 
 
+def test_owner_changes_are_paginated() -> None:
+    """Таблица смен владельцев делится по 15 строк."""
+    changes = tuple(
+        TileOwnershipChange(tile_id=index, from_owner=1, to_owner=0) for index in range(20)
+    )
+    diff = Diff(years=(0, 1), owners_changed=changes)
+
+    first = diff.to_markdown(page=1, page_size=15)
+    second = diff.to_markdown(page=2, page_size=15)
+
+    assert "| 0 |" in first
+    assert "| 14 |" in first
+    assert "| 15 |" not in first
+    assert "| 15 |" in second
+    assert "| 19 |" in second
+    assert "Страница 1 из 2" in first
+    assert "Страница 2 из 2" in second
+
+
 def test_different_map_sizes_do_not_fail(tmp_path: Path) -> None:
     """Карты разного размера дают частичный diff без падения."""
     repo = WorldRepo(tmp_path)

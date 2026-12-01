@@ -6,8 +6,9 @@ import pytest
 
 from worldsim.core.chronicle import Chronicle
 from worldsim.core.events import EventType
-from worldsim.core.faction import Faction, Ideology
+from worldsim.core.faction import Faction, Ideology, MagicSchool
 from worldsim.core.geography import Biome, RegionData, WorldMap
+from worldsim.core.magic import MagicAcademy
 from worldsim.core.state import WorldConfig, WorldState
 from worldsim.engine.engine import SimulationEngine
 from worldsim.engine.rules import BattleRequest, RuleOutcome, StepContext
@@ -99,6 +100,37 @@ class SequentialInjector:
         if self._requests:
             ctx.pending_battles.append(self._requests.pop(0))
         return RuleOutcome()
+
+
+def test_captured_academy_is_removed() -> None:
+    """При захвате тайла академия старого владельца исчезает."""
+    attacker = make_faction(0, army=100.0, treasury=100.0)
+    defender = make_faction(1, name="Орда", color="#445566", capital=1, army=10.0)
+    state = make_state(
+        (attacker, defender),
+        {0: {"owner_id": 0}, 1: {"owner_id": 1, "mana_density": 80.0}},
+    ).evolve(
+        academies=(
+            MagicAcademy(
+                id=0,
+                tile_id=1,
+                faction_id=1,
+                school=MagicSchool.FIRE,
+                level=1,
+                founded_year=0,
+            ),
+        )
+    )
+    engine = SimulationEngine(
+        [BattleInjector([BattleRequest(0, 1, 1)]), WarResolutionRule()],
+        Chronicle(),
+        initial_state=state,
+    )
+
+    updated = engine.step()
+
+    assert updated.map.tiles[1].owner_id == 0
+    assert updated.academies == ()
 
 
 def test_strong_attacker_captures_tile() -> None:

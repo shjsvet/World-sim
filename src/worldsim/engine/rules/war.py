@@ -194,6 +194,13 @@ class WarResolutionRule:
             faction_updates=faction_updates,
             events=tuple(events),
             wars=tuple(wars.values()),
+            academies=(
+                tuple(
+                    academy for academy in state.academies if academy.tile_id not in captured_tiles
+                )
+                if captured_tiles
+                else None
+            ),
         )
 
     @staticmethod

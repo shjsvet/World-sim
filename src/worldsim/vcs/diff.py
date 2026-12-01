@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
+from math import ceil
 
 from worldsim.core.chronicle import Chronicle
 from worldsim.core.events import Event
@@ -43,8 +44,30 @@ class Diff:
             and self.events_added == 0
         )
 
-    def to_markdown(self) -> str:
-        """Сводка в виде markdown-таблиц."""
+    def owner_pages(self, page_size: int = 15) -> int:
+        """Количество страниц таблицы смен владельцев."""
+        if page_size <= 0:
+            raise ValueError("размер страницы должен быть положительным")
+        return max(1, ceil(len(self.owners_changed) / page_size))
+
+    def to_markdown(
+        self,
+        *,
+        page: int = 1,
+        page_size: int | None = None,
+    ) -> str:
+        """Сводка в виде markdown-таблиц.
+
+        Если задан ``page_size``, таблица смен владельцев разбивается на
+        страницы, а ``page`` выбирает нужную (нумерация с единицы).
+        """
+        pages = self.owner_pages(page_size) if page_size is not None else 1
+        current = max(1, min(page, pages))
+        owners = self.owners_changed
+        if page_size is not None:
+            start = (current - 1) * page_size
+            owners = owners[start : start + page_size]
+
         lines = [
             f"## Изменения: {self.years[0]} → {self.years[1]}",
             "",
@@ -60,7 +83,7 @@ class Diff:
         ]
         if self.is_empty:
             lines.extend(["", "Изменений нет."])
-        if self.owners_changed:
+        if owners:
             lines.extend(
                 [
                     "",
@@ -72,8 +95,10 @@ class Diff:
                 f"| {change.tile_id} | "
                 f"{'—' if change.from_owner is None else change.from_owner} | "
                 f"{'—' if change.to_owner is None else change.to_owner} |"
-                for change in self.owners_changed
+                for change in owners
             )
+        if page_size is not None and pages > 1:
+            lines.extend(["", f"Страница {current} из {pages}"])
         return "\n".join(lines)
 
 
