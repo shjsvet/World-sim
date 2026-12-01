@@ -243,7 +243,7 @@ def main() -> None:
         )
 
     world_tab, history_tab, ai_tab, thoughts_tab, chat_tab = st.tabs(
-        ["🌍 Мир", "🕰 История", "✨ ИИ", "🧠 Мысли", "💬 Переписка"]
+        ["🌍 Мир", "💾 Сохранения", "✨ ИИ", "🧠 Мысли", "💬 Переписка"]
     )
 
     with world_tab:
