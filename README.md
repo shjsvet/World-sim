@@ -13,11 +13,7 @@
 
 ### Шаг 1. Откройте PowerShell в папке проекта
 
-Это папка, где лежат `pyproject.toml` и каталог `src`. Например:
-
-```powershell
-cd C:\_Bubu\my_py\world-sim_2.0
-```
+Это папка, где лежат `pyproject.toml` и каталог `src`.
 
 ### Шаг 2. Создайте и активируйте окружение проекта
 
@@ -27,7 +23,7 @@ python -m venv .venv
 ```
 
 В приглашении PowerShell появится `(.venv)`. Важно: это должно быть
-окружение **внутри папки проекта**, а не соседнее `C:\_Bubu\my_py\.venv`.
+окружение **внутри папки проекта**.
 
 Если PowerShell запрещает запуск скрипта активации:
 
@@ -49,7 +45,7 @@ worldsim --server.port 8600
 Если `worldsim` уже установлен, при следующих запусках достаточно:
 
 ```powershell
-cd C:\_Bubu\my_py\world-sim_2.0
+cd C:\...\world-sim_2.0
 .\.venv\Scripts\Activate.ps1
 worldsim --server.port 8600
 ```
@@ -70,9 +66,9 @@ worldsim --server.port 8600
 установлен. Проверьте по порядку:
 
 1. **Вы в папке проекта?** В приглашении должно быть
-   `...\world-sim_2.0>`, а не `...\my_py>`. Перейдите:
+   `...\world-sim_2.0>`. Перейдите:
    ```powershell
-   cd C:\_Bubu\my_py\world-sim_2.0
+   cd C:\...\world-sim_2.0
    ```
 2. **Активно проектное окружение?** В приглашении — `(.venv)`, и файл
    `.\.venv\Scripts\worldsim.exe` существует:
